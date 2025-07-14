@@ -8,7 +8,6 @@ namespace paymentManager.Services
     public class IncentiveService : IIncentiveService
     {
         private readonly ApplicationDbContext _context;
-
         public IncentiveService(ApplicationDbContext context)
         {
             _context = context;
@@ -30,7 +29,9 @@ namespace paymentManager.Services
                 LoyaltyBonus = i.LoyaltyBonus,
                 TotalAmount = i.TotalAmount,
                 Month = i.Month,
-                CreatedDate = i.CreatedDate
+                CreatedDate = i.CreatedDate,
+                // Include new fields in DTO if you have them, otherwise they won't be exposed
+                // For now, assuming IncentiveDTO doesn't have these, but you might want to add them
             });
         }
 
@@ -52,7 +53,7 @@ namespace paymentManager.Services
                 LoyaltyBonus = incentive.LoyaltyBonus,
                 TotalAmount = incentive.TotalAmount,
                 Month = incentive.Month,
-                CreatedDate = incentive.CreatedDate
+                CreatedDate = incentive.CreatedDate,
             };
         }
 
@@ -79,7 +80,7 @@ namespace paymentManager.Services
                 LoyaltyBonus = i.LoyaltyBonus,
                 TotalAmount = i.TotalAmount,
                 Month = i.Month,
-                CreatedDate = i.CreatedDate
+                CreatedDate = i.CreatedDate,
             });
         }
 
@@ -104,7 +105,7 @@ namespace paymentManager.Services
                 LoyaltyBonus = incentive.LoyaltyBonus,
                 TotalAmount = incentive.TotalAmount,
                 Month = incentive.Month,
-                CreatedDate = incentive.CreatedDate
+                CreatedDate = incentive.CreatedDate,
             };
         }
 
@@ -115,7 +116,6 @@ namespace paymentManager.Services
                 // Ensure the supplier exists
                 var supplierExists = await _context.Suppliers
                     .AnyAsync(s => s.SupplierId == incentive.SupplierId);
-
                 if (!supplierExists)
                 {
                     throw new ArgumentException($"Supplier with ID {incentive.SupplierId} does not exist.");
@@ -124,19 +124,19 @@ namespace paymentManager.Services
                 // Check if incentive already exists for this supplier and month
                 var existingIncentive = await _context.Incentives
                     .FirstOrDefaultAsync(i => i.SupplierId == incentive.SupplierId && i.Month == incentive.Month);
-
                 if (existingIncentive != null)
                 {
                     throw new InvalidOperationException($"Incentive already exists for supplier {incentive.SupplierId} for month {incentive.Month}");
                 }
 
-                // Calculate total amount
+                // Calculate total amount and set initial balance
                 incentive.TotalAmount = incentive.QualityBonus + incentive.LoyaltyBonus;
+                incentive.UsedAmount = 0; // Initially, no amount is used
+                incentive.BalanceAmount = incentive.TotalAmount; // Balance is initially the total amount
                 incentive.CreatedDate = DateTime.Now;
 
                 _context.Incentives.Add(incentive);
                 await _context.SaveChangesAsync();
-
                 return incentive;
             }
             catch (Exception ex)
@@ -149,13 +149,34 @@ namespace paymentManager.Services
         {
             try
             {
-                // Recalculate total amount
-                incentive.TotalAmount = incentive.QualityBonus + incentive.LoyaltyBonus;
+                var existingIncentive = await _context.Incentives.FindAsync(incentive.IncentiveId);
+                if (existingIncentive == null)
+                {
+                    throw new ArgumentException($"Incentive with ID {incentive.IncentiveId} not found.");
+                }
 
-                _context.Entry(incentive).State = EntityState.Modified;
+                // Update fields from the incoming incentive
+                existingIncentive.SupplierId = incentive.SupplierId;
+                existingIncentive.QualityBonus = incentive.QualityBonus;
+                existingIncentive.LoyaltyBonus = incentive.LoyaltyBonus;
+                existingIncentive.Month = incentive.Month;
+
+                // Recalculate TotalAmount based on updated bonuses
+                existingIncentive.TotalAmount = existingIncentive.QualityBonus + existingIncentive.LoyaltyBonus;
+
+                // Ensure UsedAmount doesn't exceed new TotalAmount
+                if (existingIncentive.UsedAmount > existingIncentive.TotalAmount)
+                {
+                    existingIncentive.UsedAmount = existingIncentive.TotalAmount;
+                }
+
+                // Recalculate BalanceAmount
+                existingIncentive.BalanceAmount = existingIncentive.TotalAmount - existingIncentive.UsedAmount;
+                if (existingIncentive.BalanceAmount < 0) existingIncentive.BalanceAmount = 0; // Ensure non-negative balance
+
+                _context.Entry(existingIncentive).State = EntityState.Modified;
                 await _context.SaveChangesAsync();
-
-                return incentive;
+                return existingIncentive;
             }
             catch (Exception ex)
             {
@@ -196,15 +217,19 @@ namespace paymentManager.Services
             return await _context.Incentives.SumAsync(i => i.LoyaltyBonus);
         }
 
+        /// <summary>
+        /// Gets the current month's *available* incentive amount for a supplier.
+        /// </summary>
+        /// <param name="supplierId">The supplier ID</param>
+        /// <returns>Available incentive amount for current month (TotalAmount - UsedAmount)</returns>
         public async Task<decimal> GetCurrentIncentiveAmountForSupplier(int supplierId)
         {
             string currentMonth = DateTime.Now.ToString("yyyy-MM");
-
             var incentive = await _context.Incentives
                 .Where(i => i.SupplierId == supplierId && i.Month == currentMonth)
                 .FirstOrDefaultAsync();
 
-            return incentive?.TotalAmount ?? 0;
+            return incentive?.BalanceAmount ?? 0; // Return the remaining balance
         }
 
         /// <summary>
@@ -221,8 +246,8 @@ namespace paymentManager.Services
         }
 
         /// <summary>
-        /// Updates incentive usage when a payment is made
-        /// This could be used to track how much of the incentive has been used
+        /// Updates incentive usage when a payment is made.
+        /// Deducts the used amount from the incentive's balance.
         /// </summary>
         /// <param name="supplierId">The supplier ID</param>
         /// <param name="usedAmount">Amount of incentive used in payment</param>
@@ -232,23 +257,35 @@ namespace paymentManager.Services
             try
             {
                 string currentMonth = DateTime.Now.ToString("yyyy-MM");
-
                 var incentive = await _context.Incentives
                     .Where(i => i.SupplierId == supplierId && i.Month == currentMonth)
                     .FirstOrDefaultAsync();
 
                 if (incentive != null && usedAmount > 0)
                 {
-                    // You could add a "UsedAmount" field to track usage
-                    // For now, we'll just log that the incentive was used
+                    // Ensure usedAmount does not exceed available balance
+                    decimal actualUsed = Math.Min(usedAmount, incentive.BalanceAmount);
+
+                    incentive.UsedAmount += actualUsed;
+                    incentive.BalanceAmount -= actualUsed;
+
+                    // Ensure balance doesn't go negative
+                    if (incentive.BalanceAmount < 0)
+                    {
+                        incentive.BalanceAmount = 0;
+                    }
+
+                    _context.Entry(incentive).State = EntityState.Modified;
                     await _context.SaveChangesAsync();
                     return true;
                 }
 
                 return false;
             }
-            catch
+            catch (Exception ex)
             {
+                // Log the exception for debugging
+                Console.WriteLine($"Error updating incentive usage: {ex.Message}");
                 return false;
             }
         }

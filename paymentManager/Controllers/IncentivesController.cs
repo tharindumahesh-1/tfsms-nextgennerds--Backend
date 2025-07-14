@@ -99,7 +99,7 @@ namespace paymentManager.Controllers
 
         /// <summary>
         /// GET: api/incentives/supplier/{supplierId}/current-amount
-        /// Gets the current month's total incentive amount for a supplier
+        /// Gets the current month's *available* incentive amount for a supplier
         /// This is used by the payment form to auto-fill incentive data
         /// </summary>
         [HttpGet("supplier/{supplierId}/current-amount")]
@@ -108,6 +108,7 @@ namespace paymentManager.Controllers
             try
             {
                 _logger.LogInformation("Getting current incentive amount for supplier {SupplierId}", supplierId);
+                // This will now return the BalanceAmount from the service
                 var amount = await _incentiveService.GetCurrentIncentiveAmountForSupplier(supplierId);
                 return Ok(amount);
             }
@@ -133,7 +134,7 @@ namespace paymentManager.Controllers
 
                 if (incentive == null)
                 {
-                    return Ok(new { TotalAmount = 0, Month = "", QualityBonus = 0, LoyaltyBonus = 0 });
+                    return Ok(new { TotalAmount = 0, Month = "", QualityBonus = 0, LoyaltyBonus = 0, UsedAmount = 0, BalanceAmount = 0 });
                 }
 
                 return Ok(new
@@ -143,7 +144,9 @@ namespace paymentManager.Controllers
                     incentive.QualityBonus,
                     incentive.LoyaltyBonus,
                     incentive.IncentiveId,
-                    incentive.SupplierId
+                    incentive.SupplierId,
+                    incentive.UsedAmount, // Include UsedAmount
+                    incentive.BalanceAmount // Include BalanceAmount
                 });
             }
             catch (Exception ex)
@@ -210,9 +213,8 @@ namespace paymentManager.Controllers
                     SupplierId = incentiveDto.SupplierId,
                     QualityBonus = incentiveDto.QualityBonus,
                     LoyaltyBonus = incentiveDto.LoyaltyBonus,
-                    TotalAmount = incentiveDto.QualityBonus + incentiveDto.LoyaltyBonus,
                     Month = incentiveDto.Month,
-                    CreatedDate = DateTime.Now
+                    // TotalAmount, UsedAmount, BalanceAmount, and CreatedDate will be set in the service
                 };
 
                 var createdIncentive = await _incentiveService.CreateIncentiveAsync(incentive);
@@ -245,12 +247,12 @@ namespace paymentManager.Controllers
                     return NotFound();
                 }
 
-                // Update the incentive
+                // Update the incentive properties from DTO
                 existingIncentive.SupplierId = incentiveDto.SupplierId;
                 existingIncentive.QualityBonus = incentiveDto.QualityBonus;
                 existingIncentive.LoyaltyBonus = incentiveDto.LoyaltyBonus;
-                existingIncentive.TotalAmount = incentiveDto.QualityBonus + incentiveDto.LoyaltyBonus;
                 existingIncentive.Month = incentiveDto.Month;
+                // TotalAmount, UsedAmount, BalanceAmount will be recalculated in the service
 
                 var updatedIncentive = await _incentiveService.UpdateIncentiveAsync(existingIncentive);
                 if (updatedIncentive == null)

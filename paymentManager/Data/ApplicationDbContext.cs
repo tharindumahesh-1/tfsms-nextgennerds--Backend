@@ -9,7 +9,7 @@ namespace paymentManager.Data
         {
         }
 
-        // DbSets from the first context
+        // DbSets from both contexts combined
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<GreenLeafData> GreenLeafData { get; set; }
         public DbSet<Payment> Payments { get; set; }
@@ -17,8 +17,6 @@ namespace paymentManager.Data
         public DbSet<Debt> Debts { get; set; }
         public DbSet<Incentive> Incentives { get; set; }
         public DbSet<PaymentHistory> PaymentHistory { get; set; }
-
-        // DbSets from the second context
         public DbSet<DenaturedTea> DenaturedTeas { get; set; }
         public DbSet<TeaReturn> TeaReturns { get; set; }
         public DbSet<Invoice> Invoices { get; set; }
@@ -27,12 +25,33 @@ namespace paymentManager.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            // Configure relationships and entities from the first context
-            modelBuilder.Entity<GreenLeafData>()
-                .HasOne(g => g.Supplier)
-                .WithMany(s => s.GreenLeafData)
-                .HasForeignKey(g => g.SupplierId)
-                .OnDelete(DeleteBehavior.Restrict);
+            // --- Consolidated Entity Configurations ---
+
+            modelBuilder.Entity<Supplier>(entity =>
+            {
+                entity.HasKey(e => e.SupplierId);
+
+                entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.Contact).HasMaxLength(20);
+                entity.Property(e => e.Email).HasMaxLength(100);
+                entity.Property(e => e.Area).HasMaxLength(200);
+                entity.Property(e => e.IsActive).HasDefaultValue(true);
+                entity.Property(e => e.JoinDate).HasDefaultValueSql("GETDATE()");
+            });
+
+            modelBuilder.Entity<GreenLeafData>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+
+                entity.Property(e => e.Weight).HasColumnType("decimal(18,2)").IsRequired();
+                entity.Property(e => e.SupplierId).IsRequired();
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne(g => g.Supplier)
+                    .WithMany(s => s.GreenLeafData)
+                    .HasForeignKey(g => g.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
 
             modelBuilder.Entity<Payment>(entity =>
             {
@@ -97,7 +116,12 @@ namespace paymentManager.Data
                 entity.Property(e => e.QualityBonus).HasColumnType("decimal(18,2)").HasDefaultValue(0);
                 entity.Property(e => e.LoyaltyBonus).HasColumnType("decimal(18,2)").HasDefaultValue(0);
                 entity.Property(e => e.TotalAmount).HasColumnType("decimal(18,2)");
-                entity.Property(e => e.Month).HasMaxLength(7);
+
+                // Merged: New fields for tracking usage
+                entity.Property(e => e.UsedAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+                entity.Property(e => e.BalanceAmount).HasColumnType("decimal(18,2)");
+
+                entity.Property(e => e.Month).IsRequired().HasMaxLength(7); // Format: YYYY-MM
 
                 entity.HasOne(i => i.Supplier)
                     .WithMany(s => s.Incentives)
@@ -120,70 +144,6 @@ namespace paymentManager.Data
                     .OnDelete(DeleteBehavior.Cascade);
             });
 
-            modelBuilder.Entity<Supplier>(entity =>
-            {
-                entity.HasKey(e => e.SupplierId);
-
-                entity.Property(e => e.Name).IsRequired().HasMaxLength(100);
-                entity.Property(e => e.Contact).HasMaxLength(20);
-                entity.Property(e => e.Email).HasMaxLength(100);
-                entity.Property(e => e.Area).HasMaxLength(200);
-                entity.Property(e => e.IsActive).HasDefaultValue(true);
-                entity.Property(e => e.JoinDate).HasDefaultValueSql("GETDATE()");
-            });
-
-            modelBuilder.Entity<GreenLeafData>(entity =>
-            {
-                entity.HasKey(e => e.Id);
-
-                entity.Property(e => e.Weight).HasColumnType("decimal(18,2)").IsRequired();
-                entity.Property(e => e.SupplierId).IsRequired();
-                entity.Property(e => e.CreatedDate).HasDefaultValueSql("GETDATE()");
-
-                entity.HasOne(g => g.Supplier)
-                    .WithMany(s => s.GreenLeafData)
-                    .HasForeignKey(g => g.SupplierId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
-
-            // Add indexes for better performance
-            modelBuilder.Entity<Payment>()
-                .HasIndex(p => p.PaymentDate)
-                .HasDatabaseName("IX_Payment_PaymentDate");
-
-            modelBuilder.Entity<Payment>()
-                .HasIndex(p => p.SupplierId)
-                .HasDatabaseName("IX_Payment_SupplierId");
-
-            modelBuilder.Entity<Payment>()
-                .HasIndex(p => p.PaymentMethod)
-                .HasDatabaseName("IX_Payment_PaymentMethod");
-
-            modelBuilder.Entity<Advance>()
-                .HasIndex(a => a.SupplierId)
-                .HasDatabaseName("IX_Advance_SupplierId");
-
-            modelBuilder.Entity<Debt>()
-                .HasIndex(d => d.SupplierId)
-                .HasDatabaseName("IX_Debt_SupplierId");
-
-            modelBuilder.Entity<Incentive>()
-                .HasIndex(i => i.SupplierId)
-                .HasDatabaseName("IX_Incentive_SupplierId");
-
-            modelBuilder.Entity<Incentive>()
-                .HasIndex(i => i.Month)
-                .HasDatabaseName("IX_Incentive_Month");
-
-            modelBuilder.Entity<GreenLeafData>()
-                .HasIndex(g => g.SupplierId)
-                .HasDatabaseName("IX_GreenLeafData_SupplierId");
-
-            modelBuilder.Entity<GreenLeafData>()
-                .HasIndex(g => g.CreatedDate)
-                .HasDatabaseName("IX_GreenLeafData_CreatedDate");
-
-            // Configure entities from the second context
             modelBuilder.Entity<DenaturedTea>(entity =>
             {
                 entity.HasKey(e => e.Id);
@@ -220,12 +180,30 @@ namespace paymentManager.Data
                 entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
             });
 
-            // Seed data for Invoice
-            //modelBuilder.Entity<Invoice>().HasData(
-            //    new Invoice { Id = 1, InvoiceNumber = "INV-2024-001", Season = "Spring 2024", GardenMark = "Garden A", InvoiceDate = DateTime.Now.AddDays(-30), TotalAmount = 15000 },
-            //    new Invoice { Id = 2, InvoiceNumber = "INV-2024-002", Season = "Summer 2024", GardenMark = "Garden B", InvoiceDate = DateTime.Now.AddDays(-25), TotalAmount = 18000 },
-            //    new Invoice { Id = 3, InvoiceNumber = "INV-2024-003", Season = "Autumn 2024", GardenMark = "Garden C", InvoiceDate = DateTime.Now.AddDays(-20), TotalAmount = 22000 }
-            //);
+            // --- Indexes for better performance ---
+            modelBuilder.Entity<Payment>(e => {
+                e.HasIndex(p => p.PaymentDate).HasDatabaseName("IX_Payment_PaymentDate");
+                e.HasIndex(p => p.SupplierId).HasDatabaseName("IX_Payment_SupplierId");
+                e.HasIndex(p => p.PaymentMethod).HasDatabaseName("IX_Payment_PaymentMethod");
+            });
+
+            modelBuilder.Entity<Advance>()
+                .HasIndex(a => a.SupplierId)
+                .HasDatabaseName("IX_Advance_SupplierId");
+
+            modelBuilder.Entity<Debt>()
+                .HasIndex(d => d.SupplierId)
+                .HasDatabaseName("IX_Debt_SupplierId");
+
+            modelBuilder.Entity<Incentive>(e => {
+                e.HasIndex(i => i.SupplierId).HasDatabaseName("IX_Incentive_SupplierId");
+                e.HasIndex(i => i.Month).HasDatabaseName("IX_Incentive_Month");
+            });
+
+            modelBuilder.Entity<GreenLeafData>(e => {
+                e.HasIndex(g => g.SupplierId).HasDatabaseName("IX_GreenLeafData_SupplierId");
+                e.HasIndex(g => g.CreatedDate).HasDatabaseName("IX_GreenLeafData_CreatedDate");
+            });
         }
     }
 }

@@ -18,8 +18,10 @@ namespace paymentManager.Services
         Task<decimal> GetTotalLoyaltyBonusAmountAsync();
 
         // NEW PAYMENT INTEGRATION METHODS
+        // This method will now return the *available* balance for the current month
         Task<decimal> GetCurrentIncentiveAmountForSupplier(int supplierId);
         Task<Incentive?> GetLatestIncentiveForSupplier(int supplierId);
+        // This method will now update the UsedAmount and BalanceAmount
         Task<bool> UpdateIncentiveUsage(int supplierId, decimal usedAmount);
     }
 }

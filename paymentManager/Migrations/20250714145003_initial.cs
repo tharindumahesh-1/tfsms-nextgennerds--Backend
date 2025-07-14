@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace paymentManager.Migrations
 {
     /// <inheritdoc />
-    public partial class iniial : Migration
+    public partial class initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -176,6 +176,8 @@ namespace paymentManager.Migrations
                     QualityBonus = table.Column<decimal>(type: "decimal(18,2)", nullable: false, defaultValue: 0m),
                     LoyaltyBonus = table.Column<decimal>(type: "decimal(18,2)", nullable: false, defaultValue: 0m),
                     TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    UsedAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false, defaultValue: 0m),
+                    BalanceAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
                     Month = table.Column<string>(type: "nvarchar(7)", maxLength: 7, nullable: false),
                     CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
                 },
