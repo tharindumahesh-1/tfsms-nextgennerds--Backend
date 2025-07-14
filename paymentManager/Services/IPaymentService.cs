@@ -1,5 +1,8 @@
 ﻿using paymentManager.DTOs;
 using paymentManager.Models;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace paymentManager.Services
 {
@@ -18,8 +21,12 @@ namespace paymentManager.Services
         Task<decimal> GetTotalPaymentsByMethodAsync(string method);
         Task<object> GetPaymentSummaryAsync(DateTime? startDate, DateTime? endDate);
         Task<object> ValidatePaymentAsync(PaymentCreateRequest request);
-        Task<IEnumerable<object>> GetPaymentHistoryAsync(int paymentId);
+        Task<IEnumerable<object>> GetPaymentHistoryAsync(int paymentId); // Existing method for specific payment history
         Task<byte[]> GeneratePaymentReceiptAsync(int paymentId);
         Task<byte[]> ExportPaymentsAsync(string format, DateTime? startDate, DateTime? endDate);
+
+        // New methods for total payments by supplier and all payment history
+        Task<IEnumerable<SupplierTotalPaymentDTO>> GetTotalPaymentsBySupplierAsync();
+        Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync(); // New method for all payment history
     }
 }

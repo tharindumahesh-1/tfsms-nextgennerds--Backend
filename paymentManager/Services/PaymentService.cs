@@ -2,6 +2,10 @@
 using paymentManager.DTOs;
 using paymentManager.Models;
 using Microsoft.EntityFrameworkCore;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace paymentManager.Services
 {
@@ -66,110 +70,6 @@ namespace paymentManager.Services
                 .ToListAsync();
         }
 
-        //public async Task<PaymentCalculationResult> CalculatePaymentAsync(PaymentCalculationRequest request)
-        //{
-        //    // Calculate gross amount
-        //    decimal grossAmount = request.LeafWeight * request.Rate;
-
-        //    // Calculate advance deduction
-        //    decimal advanceDeduction = 0;
-        //    if (request.IncludeAdvances)
-        //    {
-        //        if (request.AdvanceAmount > 0)
-        //        {
-        //            advanceDeduction = request.AdvanceAmount;
-        //        }
-        //        else if (_advanceService != null)
-        //        {
-        //            try
-        //            {
-        //                var advances = await _advanceService.GetAdvancesBySupplierAsync(request.SupplierId);
-        //                advanceDeduction = advances.Sum(a => a.BalanceAmount);
-        //            }
-        //            catch
-        //            {
-        //                advanceDeduction = 0;
-        //            }
-        //        }
-
-        //        // Apply limit if specified
-        //        if (request.AdvanceDeductionLimit.HasValue && advanceDeduction > request.AdvanceDeductionLimit.Value)
-        //        {
-        //            advanceDeduction = request.AdvanceDeductionLimit.Value;
-        //        }
-        //    }
-
-        //    // Calculate debt deduction
-        //    decimal debtDeduction = 0;
-        //    if (request.IncludeDebts)
-        //    {
-        //        if (request.DebtAmount > 0)
-        //        {
-        //            debtDeduction = request.DebtAmount;
-        //        }
-        //        else if (_debtService != null)
-        //        {
-        //            try
-        //            {
-        //                var debts = await _debtService.GetDebtsBySupplierAsync(request.SupplierId);
-        //                debtDeduction = debts.Sum(d => d.BalanceAmount - d.DeductionsMade);
-        //            }
-        //            catch
-        //            {
-        //                debtDeduction = 0;
-        //            }
-        //        }
-
-        //        // Apply limit if specified
-        //        if (request.DebtDeductionLimit.HasValue && debtDeduction > request.DebtDeductionLimit.Value)
-        //        {
-        //            debtDeduction = request.DebtDeductionLimit.Value;
-        //        }
-        //    }
-
-        //    // Calculate incentive addition
-        //    decimal incentiveAddition = 0;
-        //    if (request.IncludeIncentives)
-        //    {
-        //        if (request.QualityBonus > 0 || request.LoyaltyBonus > 0)
-        //        {
-        //            incentiveAddition = request.QualityBonus + request.LoyaltyBonus;
-        //        }
-        //        else if (_incentiveService != null)
-        //        {
-        //            try
-        //            {
-        //                var incentive = await _incentiveService.GetCurrentIncentiveForSupplierAsync(request.SupplierId);
-        //                if (incentive != null)
-        //                {
-        //                    incentiveAddition = incentive.QualityBonus + incentive.LoyaltyBonus;
-        //                }
-        //            }
-        //            catch
-        //            {
-        //                incentiveAddition = 0;
-        //            }
-        //        }
-        //    }
-
-        //    // Calculate net amount
-        //    decimal netAmount = grossAmount - advanceDeduction - debtDeduction + incentiveAddition;
-        //    if (netAmount < 0) netAmount = 0; // Ensure net amount is not negative
-
-        //    return new PaymentCalculationResult
-        //    {
-        //        SupplierId = request.SupplierId,
-        //        LeafWeight = request.LeafWeight,
-        //        Rate = request.Rate,
-        //        GrossAmount = grossAmount,
-        //        AdvanceDeduction = advanceDeduction,
-        //        DebtDeduction = debtDeduction,
-        //        IncentiveAddition = incentiveAddition,
-        //        NetAmount = netAmount,
-        //        CalculatedAt = DateTime.Now
-        //    };
-        //}
-
         public async Task<Payment> CreatePaymentAsync(Payment payment, string username)
         {
             try
@@ -178,29 +78,20 @@ namespace paymentManager.Services
                 payment.CreatedBy = username;
                 payment.CreatedDate = DateTime.Now;
 
-                // Add payment without transaction for now
                 _context.Payments.Add(payment);
                 await _context.SaveChangesAsync();
 
-                // Add payment history if PaymentHistory table exists
-                try
+                // Add payment history
+                var history = new PaymentHistory
                 {
-                    var history = new PaymentHistory
-                    {
-                        PaymentId = payment.PaymentId,
-                        Action = "Created",
-                        ActionBy = username,
-                        ActionDate = DateTime.Now,
-                        Details = $"Payment of {payment.NetAmount:C} created for supplier {payment.SupplierId}"
-                    };
-                    _context.PaymentHistory.Add(history);
-                    await _context.SaveChangesAsync();
-                }
-                catch (Exception ex)
-                {
-                    // PaymentHistory table might not exist or have issues, log but continue
-                    Console.WriteLine($"Warning: Could not create payment history: {ex.Message}");
-                }
+                    PaymentId = payment.PaymentId,
+                    Action = "Created",
+                    ActionBy = username,
+                    ActionDate = DateTime.Now,
+                    Details = $"Payment of {payment.NetAmount:C} created for supplier {payment.SupplierId}"
+                };
+                _context.PaymentHistory.Add(history);
+                await _context.SaveChangesAsync();
 
                 // Return payment with supplier info
                 return await GetPaymentByIdAsync(payment.PaymentId);
@@ -225,23 +116,16 @@ namespace paymentManager.Services
                 await _context.SaveChangesAsync();
 
                 // Add payment history
-                try
+                var history = new PaymentHistory
                 {
-                    var history = new PaymentHistory
-                    {
-                        PaymentId = payment.PaymentId,
-                        Action = "Updated",
-                        ActionBy = username,
-                        ActionDate = DateTime.Now,
-                        Details = $"Payment of {payment.NetAmount:C} updated for supplier {payment.SupplierId}"
-                    };
-                    _context.PaymentHistory.Add(history);
-                    await _context.SaveChangesAsync();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Could not create payment history: {ex.Message}");
-                }
+                    PaymentId = payment.PaymentId,
+                    Action = "Updated",
+                    ActionBy = username,
+                    ActionDate = DateTime.Now,
+                    Details = $"Payment of {payment.NetAmount:C} updated for supplier {payment.SupplierId}"
+                };
+                _context.PaymentHistory.Add(history);
+                await _context.SaveChangesAsync();
 
                 return await GetPaymentByIdAsync(payment.PaymentId);
             }
@@ -261,28 +145,20 @@ namespace paymentManager.Services
             try
             {
                 // Add payment history before deletion
-                try
+                var history = new PaymentHistory
                 {
-                    var history = new PaymentHistory
-                    {
-                        PaymentId = payment.PaymentId,
-                        Action = "Deleted",
-                        ActionBy = username,
-                        ActionDate = DateTime.Now,
-                        Details = $"Payment of {payment.NetAmount:C} deleted for supplier {payment.SupplierId}"
-                    };
-                    _context.PaymentHistory.Add(history);
-                    await _context.SaveChangesAsync();
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"Warning: Could not create payment history: {ex.Message}");
-                }
+                    PaymentId = payment.PaymentId,
+                    Action = "Deleted",
+                    ActionBy = username,
+                    ActionDate = DateTime.Now,
+                    Details = $"Payment of {payment.NetAmount:C} deleted for supplier {payment.SupplierId}"
+                };
+                _context.PaymentHistory.Add(history);
+                await _context.SaveChangesAsync();
 
                 // Remove payment
                 _context.Payments.Remove(payment);
                 await _context.SaveChangesAsync();
-
                 return true;
             }
             catch (Exception ex)
@@ -312,14 +188,11 @@ namespace paymentManager.Services
         public async Task<object> GetPaymentSummaryAsync(DateTime? startDate, DateTime? endDate)
         {
             var query = _context.Payments.AsQueryable();
-
             if (startDate.HasValue && endDate.HasValue)
             {
                 query = query.Where(p => p.PaymentDate >= startDate.Value && p.PaymentDate <= endDate.Value);
             }
-
             var payments = await query.ToListAsync();
-
             if (!payments.Any())
             {
                 return new
@@ -334,12 +207,10 @@ namespace paymentManager.Services
                     PaymentsByMethod = new List<object>()
                 };
             }
-
             var paymentsByMethod = payments
                 .GroupBy(p => p.PaymentMethod)
                 .Select(g => new { Method = g.Key, Count = g.Count(), Total = g.Sum(p => p.NetAmount) })
                 .ToList();
-
             return new
             {
                 TotalPayments = payments.Count,
@@ -356,29 +227,23 @@ namespace paymentManager.Services
         public async Task<object> ValidatePaymentAsync(PaymentCreateRequest request)
         {
             var errors = new List<string>();
-
             // Validate supplier exists
             var supplier = await _context.Suppliers.FindAsync(request.SupplierId);
             if (supplier == null)
             {
                 errors.Add("Supplier not found");
             }
-
             // Validate amounts
             if (request.LeafWeight <= 0)
                 errors.Add("Leaf weight must be greater than 0");
-
             if (request.Rate <= 0)
                 errors.Add("Rate must be greater than 0");
-
             if (request.NetAmount < 0)
                 errors.Add("Net amount cannot be negative");
-
             // Validate payment method
             var validMethods = new[] { "Cash", "Bank Transfer", "Cheque" };
             if (!validMethods.Contains(request.PaymentMethod))
                 errors.Add("Invalid payment method");
-
             return new
             {
                 isValid = errors.Count == 0,
@@ -413,7 +278,6 @@ namespace paymentManager.Services
         {
             var payment = await GetPaymentByIdAsync(paymentId);
             if (payment == null) return null;
-
             // This is a placeholder - implement actual PDF generation
             var receiptContent = $"Payment Receipt\nPayment ID: {payment.PaymentId}\nSupplier: {payment.Supplier?.Name}\nAmount: {payment.NetAmount:C}\nDate: {payment.PaymentDate:yyyy-MM-dd}";
             return System.Text.Encoding.UTF8.GetBytes(receiptContent);
@@ -422,14 +286,11 @@ namespace paymentManager.Services
         public async Task<byte[]> ExportPaymentsAsync(string format, DateTime? startDate, DateTime? endDate)
         {
             var query = _context.Payments.Include(p => p.Supplier).AsQueryable();
-
             if (startDate.HasValue && endDate.HasValue)
             {
                 query = query.Where(p => p.PaymentDate >= startDate.Value && p.PaymentDate <= endDate.Value);
             }
-
             var payments = await query.ToListAsync();
-
             if (format.ToLower() == "csv")
             {
                 var csv = "PaymentId,SupplierId,SupplierName,LeafWeight,Rate,GrossAmount,AdvanceDeduction,DebtDeduction,IncentiveAddition,NetAmount,PaymentMethod,PaymentDate\n";
@@ -439,8 +300,37 @@ namespace paymentManager.Services
                 }
                 return System.Text.Encoding.UTF8.GetBytes(csv);
             }
-
             return null;
+        }
+
+        /// <summary>
+        /// Retrieves all payment history records.
+        /// </summary>
+        /// <returns>A list of PaymentHistory objects.</returns>
+        public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync()
+        {
+            return await _context.PaymentHistory
+                .OrderByDescending(h => h.ActionDate)
+                .ToListAsync();
+        }
+
+        /// <summary>
+        /// Retrieves the total amount paid for each supplier.
+        /// </summary>
+        /// <returns>A list of SupplierTotalPaymentDTOs.</returns>
+        public async Task<IEnumerable<SupplierTotalPaymentDTO>> GetTotalPaymentsBySupplierAsync()
+        {
+            return await _context.Payments
+                .Include(p => p.Supplier) // Ensure supplier data is loaded for name
+                .GroupBy(p => p.SupplierId)
+                .Select(g => new SupplierTotalPaymentDTO
+                {
+                    SupplierId = g.Key,
+                    SupplierName = g.First().Supplier.Name, // Get supplier name from the first payment in the group
+                    TotalAmountPaid = g.Sum(p => p.NetAmount)
+                })
+                .OrderBy(s => s.SupplierName)
+                .ToListAsync();
         }
     }
 }

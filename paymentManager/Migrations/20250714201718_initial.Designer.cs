@@ -12,7 +12,7 @@ using paymentManager.Data;
 namespace paymentManager.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250714145003_initial")]
+    [Migration("20250714201718_initial")]
     partial class initial
     {
         /// <inheritdoc />
