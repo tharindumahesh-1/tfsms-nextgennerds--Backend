@@ -15,7 +15,6 @@
         public DateTime PaymentDate { get; set; }
         public string CreatedBy { get; set; }
         public DateTime CreatedDate { get; set; }
-
         // Navigation properties for frontend - using your existing SupplierDTO
         public SupplierDTO Supplier { get; set; }
         public List<PaymentReceiptDTO> Receipts { get; set; } = new List<PaymentReceiptDTO>();

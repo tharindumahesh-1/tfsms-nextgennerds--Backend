@@ -379,7 +379,6 @@ namespace paymentManager.Controllers
         }
 
         // GET: api/payments/history (for all history, not just for a specific payment ID)
-        // This endpoint was duplicated, removed the duplicate and ensured this one is correct.
         [HttpGet("history")]
         public async Task<ActionResult<IEnumerable<PaymentHistory>>> GetAllPaymentHistory()
         {

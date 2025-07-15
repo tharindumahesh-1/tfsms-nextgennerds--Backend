@@ -11,11 +11,11 @@ namespace paymentManager.Controllers
     [ApiController]
     public class GreenLeafController : ControllerBase
     {
-        private readonly GreenLeafService _greenLeafDataService;
+        private readonly GreenLeafService _greenLeafService;
 
-        public GreenLeafController(GreenLeafService greenLeafDataService)
+        public GreenLeafController(GreenLeafService greenLeafService)
         {
-            _greenLeafDataService = greenLeafDataService;
+            _greenLeafService = greenLeafService;
         }
 
         /// <summary>
@@ -30,7 +30,7 @@ namespace paymentManager.Controllers
         {
             try
             {
-                var weight = await _greenLeafDataService.GetLatestGreenLeafWeightBySupplierId(supplierId);
+                var weight = await _greenLeafService.GetLatestGreenLeafWeightBySupplierId(supplierId);
                 return Ok(weight);
             }
             catch (Exception ex)
@@ -51,7 +51,7 @@ namespace paymentManager.Controllers
         {
             try
             {
-                var data = await _greenLeafDataService.GetGreenLeafDataBySupplier(supplierId);
+                var data = await _greenLeafService.GetGreenLeafDataBySupplier(supplierId);
                 return Ok(data);
             }
             catch (Exception ex)
@@ -83,7 +83,7 @@ namespace paymentManager.Controllers
                     return BadRequest("Invalid date format. Please use YYYY-MM-DD format.");
                 }
 
-                var totalWeight = await _greenLeafDataService.GetTotalGreenLeafBySupplier(supplierId, start, end);
+                var totalWeight = await _greenLeafService.GetTotalGreenLeafBySupplier(supplierId, start, end);
                 return Ok(totalWeight);
             }
             catch (Exception ex)
