@@ -27,8 +27,8 @@ namespace paymentManager.Models
 
         // Navigation properties
         public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
-        public virtual ICollection<Advance> Advances { get; set; } = new List<Advance>();
-        public virtual ICollection<Debt> Debts { get; set; } = new List<Debt>();
+        //public virtual ICollection<Advance> Advances { get; set; } = new List<Advance>();
+        //public virtual ICollection<Debt> Debts { get; set; } = new List<Debt>();
         public virtual ICollection<Incentive> Incentives { get; set; } = new List<Incentive>();
         public virtual ICollection<GreenLeafData> GreenLeafData { get; set; } = new List<GreenLeafData>();
     }

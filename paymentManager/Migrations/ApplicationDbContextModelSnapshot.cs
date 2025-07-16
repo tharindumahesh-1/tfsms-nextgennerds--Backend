@@ -22,126 +22,6 @@ namespace paymentManager.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
-            modelBuilder.Entity("paymentManager.Models.Advance", b =>
-                {
-                    b.Property<int>("AdvanceId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("AdvanceId"));
-
-                    b.Property<decimal>("AdvanceAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("AdvanceType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<decimal>("BalanceAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("IssueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Purpose")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<decimal>("RecoveredAmount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
-
-                    b.Property<decimal>("RecoveryPercentage")
-                        .HasColumnType("decimal(5,2)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<int>("SupplierId")
-                        .HasColumnType("int");
-
-                    b.HasKey("AdvanceId");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("IX_Advance_SupplierId");
-
-                    b.ToTable("Advances");
-                });
-
-            modelBuilder.Entity("paymentManager.Models.Debt", b =>
-                {
-                    b.Property<int>("DebtId")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("DebtId"));
-
-                    b.Property<decimal>("BalanceAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<string>("CreatedBy")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("DebtType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<decimal>("DeductionPercentage")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(5,2)")
-                        .HasDefaultValue(20m);
-
-                    b.Property<decimal>("DeductionsMade")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("nvarchar(200)");
-
-                    b.Property<DateTime>("IssueDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .ValueGeneratedOnAdd()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Active");
-
-                    b.Property<int>("SupplierId")
-                        .HasColumnType("int");
-
-                    b.Property<decimal>("TotalAmount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.HasKey("DebtId");
-
-                    b.HasIndex("SupplierId")
-                        .HasDatabaseName("IX_Debt_SupplierId");
-
-                    b.ToTable("Debts");
-                });
-
             modelBuilder.Entity("paymentManager.Models.DenaturedTea", b =>
                 {
                     b.Property<int>("Id")
@@ -412,9 +292,23 @@ namespace paymentManager.Migrations
                     b.Property<int>("PaymentId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("SourceId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceType")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.HasKey("HistoryId");
 
-                    b.HasIndex("PaymentId");
+                    b.HasIndex("ActionDate")
+                        .HasDatabaseName("IX_PaymentHistory_ActionDate");
+
+                    b.HasIndex("PaymentId")
+                        .HasDatabaseName("IX_PaymentHistory_PaymentId");
+
+                    b.HasIndex("SourceType")
+                        .HasDatabaseName("IX_PaymentHistory_SourceType");
 
                     b.ToTable("PaymentHistory");
                 });
@@ -460,6 +354,73 @@ namespace paymentManager.Migrations
                     b.HasKey("SupplierId");
 
                     b.ToTable("Suppliers");
+                });
+
+            modelBuilder.Entity("paymentManager.Models.SupplierTotalPaymentRecord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("CreatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.Property<DateTime>("PeriodEndDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PeriodStartDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("RecordDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("SupplierId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SupplierName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("UpdatedDate")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2")
+                        .HasDefaultValueSql("GETDATE()");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RecordDate")
+                        .HasDatabaseName("IX_SupplierTotalPaymentRecord_RecordDate");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_SupplierTotalPaymentRecord_Status");
+
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_SupplierTotalPaymentRecord_SupplierId");
+
+                    b.ToTable("SupplierTotalPaymentRecords");
                 });
 
             modelBuilder.Entity("paymentManager.Models.TeaReturn", b =>
@@ -511,28 +472,6 @@ namespace paymentManager.Migrations
                     b.ToTable("TeaReturns");
                 });
 
-            modelBuilder.Entity("paymentManager.Models.Advance", b =>
-                {
-                    b.HasOne("paymentManager.Models.Supplier", "Supplier")
-                        .WithMany("Advances")
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Supplier");
-                });
-
-            modelBuilder.Entity("paymentManager.Models.Debt", b =>
-                {
-                    b.HasOne("paymentManager.Models.Supplier", "Supplier")
-                        .WithMany("Debts")
-                        .HasForeignKey("SupplierId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.Navigation("Supplier");
-                });
-
             modelBuilder.Entity("paymentManager.Models.GreenLeafData", b =>
                 {
                     b.HasOne("paymentManager.Models.Supplier", "Supplier")
@@ -577,6 +516,17 @@ namespace paymentManager.Migrations
                     b.Navigation("Payment");
                 });
 
+            modelBuilder.Entity("paymentManager.Models.SupplierTotalPaymentRecord", b =>
+                {
+                    b.HasOne("paymentManager.Models.Supplier", "Supplier")
+                        .WithMany()
+                        .HasForeignKey("SupplierId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Supplier");
+                });
+
             modelBuilder.Entity("paymentManager.Models.Payment", b =>
                 {
                     b.Navigation("PaymentHistories");
@@ -584,10 +534,6 @@ namespace paymentManager.Migrations
 
             modelBuilder.Entity("paymentManager.Models.Supplier", b =>
                 {
-                    b.Navigation("Advances");
-
-                    b.Navigation("Debts");
-
                     b.Navigation("GreenLeafData");
 
                     b.Navigation("Incentives");

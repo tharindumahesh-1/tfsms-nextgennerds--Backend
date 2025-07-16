@@ -14,13 +14,15 @@ namespace paymentManager.Data
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<GreenLeafData> GreenLeafData { get; set; }
         public DbSet<Payment> Payments { get; set; }
-        public DbSet<Advance> Advances { get; set; }
-        public DbSet<Debt> Debts { get; set; }
+        //public DbSet<Advance> Advances { get; set; }
+        //public DbSet<Debt> Debts { get; set; }
         public DbSet<Incentive> Incentives { get; set; }
         public DbSet<PaymentHistory> PaymentHistory { get; set; }
         public DbSet<DenaturedTea> DenaturedTeas { get; set; }
         public DbSet<TeaReturn> TeaReturns { get; set; }
         public DbSet<Invoice> Invoices { get; set; }
+        public DbSet<SupplierTotalPaymentRecord> SupplierTotalPaymentRecords { get; set; } // New DbSet
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -70,35 +72,35 @@ namespace paymentManager.Data
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
-            modelBuilder.Entity<Advance>(entity =>
-            {
-                entity.HasKey(e => e.AdvanceId);
-                entity.Property(e => e.AdvanceAmount).HasColumnType("decimal(18,2)");
-                entity.Property(e => e.RecoveredAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0);
-                entity.Property(e => e.BalanceAmount).HasColumnType("decimal(18,2)");
-                entity.Property(e => e.AdvanceType).HasMaxLength(50);
-                entity.Property(e => e.Purpose).HasMaxLength(200);
-                entity.HasOne(a => a.Supplier)
-                    .WithMany(s => s.Advances)
-                    .HasForeignKey(a => a.SupplierId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
+            //modelBuilder.Entity<Advance>(entity =>
+            //{
+            //    entity.HasKey(e => e.AdvanceId);
+            //    entity.Property(e => e.AdvanceAmount).HasColumnType("decimal(18,2)");
+            //    entity.Property(e => e.RecoveredAmount).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+            //    entity.Property(e => e.BalanceAmount).HasColumnType("decimal(18,2)");
+            //    entity.Property(e => e.AdvanceType).HasMaxLength(50);
+            //    entity.Property(e => e.Purpose).HasMaxLength(200);
+            //    entity.HasOne(a => a.Supplier)
+            //        .WithMany(s => s.Advances)
+            //        .HasForeignKey(a => a.SupplierId)
+            //        .OnDelete(DeleteBehavior.Restrict);
+            //});
 
-            modelBuilder.Entity<Debt>(entity =>
-            {
-                entity.HasKey(e => e.DebtId);
-                entity.Property(e => e.TotalAmount).HasColumnType("decimal(18,2)");
-                entity.Property(e => e.DeductionsMade).HasColumnType("decimal(18,2)").HasDefaultValue(0);
-                entity.Property(e => e.BalanceAmount).HasColumnType("decimal(18,2)");
-                entity.Property(e => e.DeductionPercentage).HasColumnType("decimal(5,2)").HasDefaultValue(20);
-                entity.Property(e => e.DebtType).HasMaxLength(50);
-                entity.Property(e => e.Description).HasMaxLength(200);
-                entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Active");
-                entity.HasOne(d => d.Supplier)
-                    .WithMany(s => s.Debts)
-                    .HasForeignKey(d => d.SupplierId)
-                    .OnDelete(DeleteBehavior.Restrict);
-            });
+            //modelBuilder.Entity<Debt>(entity =>
+            //{
+            //    entity.HasKey(e => e.DebtId);
+            //    entity.Property(e => e.TotalAmount).HasColumnType("decimal(18,2)");
+            //    entity.Property(e => e.DeductionsMade).HasColumnType("decimal(18,2)").HasDefaultValue(0);
+            //    entity.Property(e => e.BalanceAmount).HasColumnType("decimal(18,2)");
+            //    entity.Property(e => e.DeductionPercentage).HasColumnType("decimal(5,2)").HasDefaultValue(20);
+            //    entity.Property(e => e.DebtType).HasMaxLength(50);
+            //    entity.Property(e => e.Description).HasMaxLength(200);
+            //    entity.Property(e => e.Status).HasMaxLength(20).HasDefaultValue("Active");
+            //    entity.HasOne(d => d.Supplier)
+            //        .WithMany(s => s.Debts)
+            //        .HasForeignKey(d => d.SupplierId)
+            //        .OnDelete(DeleteBehavior.Restrict);
+            //});
 
             modelBuilder.Entity<Incentive>(entity =>
             {
@@ -123,6 +125,8 @@ namespace paymentManager.Data
                 entity.Property(e => e.ActionBy).IsRequired().HasMaxLength(100);
                 entity.Property(e => e.Details).HasMaxLength(500);
                 entity.Property(e => e.ActionDate).HasDefaultValueSql("GETDATE()");
+                entity.Property(e => e.SourceId).IsRequired(false); // Nullable
+                entity.Property(e => e.SourceType).HasMaxLength(50).IsRequired(false);
                 entity.HasOne(h => h.Payment)
                     .WithMany(p => p.PaymentHistories)
                     .HasForeignKey(h => h.PaymentId)
@@ -165,30 +169,69 @@ namespace paymentManager.Data
                 entity.Property(e => e.UpdatedAt).HasDefaultValueSql("GETUTCDATE()");
             });
 
+            modelBuilder.Entity<SupplierTotalPaymentRecord>(entity =>
+            {
+                entity.HasKey(e => e.Id);
+                entity.Property(e => e.SupplierId).IsRequired();
+                entity.Property(e => e.SupplierName).IsRequired().HasMaxLength(100);
+                entity.Property(e => e.TotalAmount).HasColumnType("decimal(18,2)").IsRequired();
+                entity.Property(e => e.Status).IsRequired().HasMaxLength(20); // "Pending", "Done", "Undone"
+                entity.Property(e => e.RecordDate).IsRequired();
+                entity.Property(e => e.PeriodStartDate).IsRequired();
+                entity.Property(e => e.PeriodEndDate).IsRequired();
+                entity.Property(e => e.CreatedBy).HasMaxLength(100);
+                entity.Property(e => e.CreatedDate).HasDefaultValueSql("GETDATE()");
+                entity.Property(e => e.UpdatedBy).HasMaxLength(100);
+                entity.Property(e => e.UpdatedDate).HasDefaultValueSql("GETDATE()");
+
+                entity.HasOne(e => e.Supplier)
+                    .WithMany() // No direct collection on Supplier for these records
+                    .HasForeignKey(e => e.SupplierId)
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+
             // --- Indexes for better performance ---
-            modelBuilder.Entity<Payment>(e => {
+            modelBuilder.Entity<Payment>(e =>
+            {
                 e.HasIndex(p => p.PaymentDate).HasDatabaseName("IX_Payment_PaymentDate");
                 e.HasIndex(p => p.SupplierId).HasDatabaseName("IX_Payment_SupplierId");
                 e.HasIndex(p => p.PaymentMethod).HasDatabaseName("IX_Payment_PaymentMethod");
             });
 
-            modelBuilder.Entity<Advance>()
-                .HasIndex(a => a.SupplierId)
-                .HasDatabaseName("IX_Advance_SupplierId");
+            //modelBuilder.Entity<Advance>()
+            //    .HasIndex(a => a.SupplierId)
+            //    .HasDatabaseName("IX_Advance_SupplierId");
 
-            modelBuilder.Entity<Debt>()
-                .HasIndex(d => d.SupplierId)
-                .HasDatabaseName("IX_Debt_SupplierId");
+            //modelBuilder.Entity<Debt>()
+            //    .HasIndex(d => d.SupplierId)
+            //    .HasDatabaseName("IX_Debt_SupplierId");
 
-            modelBuilder.Entity<Incentive>(e => {
+            modelBuilder.Entity<Incentive>(e =>
+            {
                 e.HasIndex(i => i.SupplierId).HasDatabaseName("IX_Incentive_SupplierId");
                 e.HasIndex(i => i.Month).HasDatabaseName("IX_Incentive_Month");
             });
 
-            modelBuilder.Entity<GreenLeafData>(e => {
+            modelBuilder.Entity<GreenLeafData>(e =>
+            {
                 e.HasIndex(g => g.SupplierId).HasDatabaseName("IX_GreenLeafData_SupplierId");
                 e.HasIndex(g => g.CreatedDate).HasDatabaseName("IX_GreenLeafData_CreatedDate");
+            });
+
+
+            modelBuilder.Entity<PaymentHistory>(e => {
+                e.HasIndex(h => h.PaymentId).HasDatabaseName("IX_PaymentHistory_PaymentId");
+                e.HasIndex(h => h.ActionDate).HasDatabaseName("IX_PaymentHistory_ActionDate");
+                e.HasIndex(h => h.SourceType).HasDatabaseName("IX_PaymentHistory_SourceType");
+            });
+
+            modelBuilder.Entity<SupplierTotalPaymentRecord>(e => {
+                e.HasIndex(s => s.SupplierId).HasDatabaseName("IX_SupplierTotalPaymentRecord_SupplierId");
+                e.HasIndex(s => s.Status).HasDatabaseName("IX_SupplierTotalPaymentRecord_Status");
+                e.HasIndex(s => s.RecordDate).HasDatabaseName("IX_SupplierTotalPaymentRecord_RecordDate");
             });
         }
     }
 }
+
