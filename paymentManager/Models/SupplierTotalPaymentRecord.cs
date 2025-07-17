@@ -27,23 +27,13 @@ namespace paymentManager.Models
         [StringLength(20)] // e.g., "Pending", "Done", "Undone"
         public string Status { get; set; }
 
-        [Required]
-        public DateTime RecordDate { get; set; } // Date this record was created/finalized
+        [StringLength(50)] // New: Payment Method (e.g., "Cash", "Bank Transfer")
+        public string PaymentMethod { get; set; }
 
-        [Required]
-        public DateTime PeriodStartDate { get; set; } // Start date of the period this total payment covers
+        [StringLength(50)] // New: Bank Account Number (fetched from Supplier)
+        public string BankAccount { get; set; }
 
-        [Required]
-        public DateTime PeriodEndDate { get; set; } // End date of the period this total payment covers
-
-        [StringLength(100)]
-        public string CreatedBy { get; set; }
-
+        // Changed to DateTime type, as per your interface and common practice
         public DateTime CreatedDate { get; set; } = DateTime.Now;
-
-        [StringLength(100)]
-        public string UpdatedBy { get; set; }
-
-        public DateTime UpdatedDate { get; set; } = DateTime.Now;
     }
 }

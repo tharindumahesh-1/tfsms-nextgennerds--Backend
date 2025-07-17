@@ -1,4 +1,6 @@
-﻿//using paymentManager.Data;
+﻿
+
+//using paymentManager.Data;
 //using paymentManager.DTOs;
 //using paymentManager.Models;
 //using Microsoft.EntityFrameworkCore;
@@ -12,19 +14,13 @@
 //    public class PaymentService : IPaymentService
 //    {
 //        private readonly ApplicationDbContext _context;
-//        private readonly IAdvanceService _advanceService;
-//        private readonly IDebtService _debtService;
 //        private readonly IIncentiveService _incentiveService;
 
 //        public PaymentService(
 //            ApplicationDbContext context,
-//            IAdvanceService advanceService = null,
-//            IDebtService debtService = null,
 //            IIncentiveService incentiveService = null)
 //        {
 //            _context = context;
-//            _advanceService = advanceService;
-//            _debtService = debtService;
 //            _incentiveService = incentiveService;
 //        }
 
@@ -74,26 +70,22 @@
 //        {
 //            try
 //            {
-//                // Set created by info
 //                payment.CreatedBy = username;
 //                payment.CreatedDate = DateTime.Now;
 
 //                _context.Payments.Add(payment);
 //                await _context.SaveChangesAsync();
 
-//                // Add payment history
 //                var history = new PaymentHistory
 //                {
 //                    PaymentId = payment.PaymentId,
 //                    Action = "Created",
-//                    ActionBy = username,
 //                    ActionDate = DateTime.Now,
 //                    Details = $"Payment of {payment.NetAmount:C} created for supplier {payment.SupplierId}"
 //                };
 //                _context.PaymentHistory.Add(history);
 //                await _context.SaveChangesAsync();
 
-//                // Return payment with supplier info
 //                return await GetPaymentByIdAsync(payment.PaymentId);
 //            }
 //            catch (Exception ex)
@@ -111,16 +103,13 @@
 
 //            try
 //            {
-//                // Update payment
 //                _context.Entry(existingPayment).CurrentValues.SetValues(payment);
 //                await _context.SaveChangesAsync();
 
-//                // Add payment history
 //                var history = new PaymentHistory
 //                {
 //                    PaymentId = payment.PaymentId,
 //                    Action = "Updated",
-//                    ActionBy = username,
 //                    ActionDate = DateTime.Now,
 //                    Details = $"Payment of {payment.NetAmount:C} updated for supplier {payment.SupplierId}"
 //                };
@@ -144,19 +133,16 @@
 
 //            try
 //            {
-//                // Add payment history before deletion
 //                var history = new PaymentHistory
 //                {
 //                    PaymentId = payment.PaymentId,
 //                    Action = "Deleted",
-//                    ActionBy = username,
 //                    ActionDate = DateTime.Now,
 //                    Details = $"Payment of {payment.NetAmount:C} deleted for supplier {payment.SupplierId}"
 //                };
 //                _context.PaymentHistory.Add(history);
 //                await _context.SaveChangesAsync();
 
-//                // Remove payment
 //                _context.Payments.Remove(payment);
 //                await _context.SaveChangesAsync();
 //                return true;
@@ -200,8 +186,6 @@
 //                    TotalPayments = 0,
 //                    TotalAmount = 0m,
 //                    TotalGrossAmount = 0m,
-//                    TotalAdvanceDeductions = 0m,
-//                    TotalDebtDeductions = 0m,
 //                    TotalIncentiveAdditions = 0m,
 //                    AveragePayment = 0m,
 //                    PaymentsByMethod = new List<object>()
@@ -216,8 +200,6 @@
 //                TotalPayments = payments.Count,
 //                TotalAmount = payments.Sum(p => p.NetAmount),
 //                TotalGrossAmount = payments.Sum(p => p.GrossAmount),
-//                TotalAdvanceDeductions = payments.Sum(p => p.AdvanceDeduction),
-//                TotalDebtDeductions = payments.Sum(p => p.DebtDeduction),
 //                TotalIncentiveAdditions = payments.Sum(p => p.IncentiveAddition),
 //                AveragePayment = payments.Average(p => p.NetAmount),
 //                PaymentsByMethod = paymentsByMethod
@@ -227,20 +209,17 @@
 //        public async Task<object> ValidatePaymentAsync(PaymentCreateRequest request)
 //        {
 //            var errors = new List<string>();
-//            // Validate supplier exists
 //            var supplier = await _context.Suppliers.FindAsync(request.SupplierId);
 //            if (supplier == null)
 //            {
 //                errors.Add("Supplier not found");
 //            }
-//            // Validate amounts
 //            if (request.LeafWeight <= 0)
 //                errors.Add("Leaf weight must be greater than 0");
 //            if (request.Rate <= 0)
 //                errors.Add("Rate must be greater than 0");
 //            if (request.NetAmount < 0)
 //                errors.Add("Net amount cannot be negative");
-//            // Validate payment method
 //            var validMethods = new[] { "Cash", "Bank Transfer", "Cheque" };
 //            if (!validMethods.Contains(request.PaymentMethod))
 //                errors.Add("Invalid payment method");
@@ -256,20 +235,17 @@
 //            try
 //            {
 //                return await _context.PaymentHistory
-//                    .Where(h => h.PaymentId == paymentId)
 //                    .OrderByDescending(h => h.ActionDate)
 //                    .Select(h => new
 //                    {
 //                        h.Action,
-//                        h.ActionBy,
 //                        h.ActionDate,
-//                        h.Details
+//                        h.Details,
 //                    })
 //                    .ToListAsync();
 //            }
 //            catch
 //            {
-//                // PaymentHistory table might not exist
 //                return new List<object>();
 //            }
 //        }
@@ -278,7 +254,6 @@
 //        {
 //            var payment = await GetPaymentByIdAsync(paymentId);
 //            if (payment == null) return null;
-//            // This is a placeholder - implement actual PDF generation
 //            var receiptContent = $"Payment Receipt\nPayment ID: {payment.PaymentId}\nSupplier: {payment.Supplier?.Name}\nAmount: {payment.NetAmount:C}\nDate: {payment.PaymentDate:yyyy-MM-dd}";
 //            return System.Text.Encoding.UTF8.GetBytes(receiptContent);
 //        }
@@ -293,20 +268,16 @@
 //            var payments = await query.ToListAsync();
 //            if (format.ToLower() == "csv")
 //            {
-//                var csv = "PaymentId,SupplierId,SupplierName,LeafWeight,Rate,GrossAmount,AdvanceDeduction,DebtDeduction,IncentiveAddition,NetAmount,PaymentMethod,PaymentDate\n";
+//                var csv = "PaymentId,SupplierId,SupplierName,LeafWeight,Rate,GrossAmount,IncentiveAddition,NetAmount,PaymentMethod,PaymentDate\n";
 //                foreach (var payment in payments)
 //                {
-//                    csv += $"{payment.PaymentId},{payment.SupplierId},{payment.Supplier?.Name},{payment.LeafWeight},{payment.Rate},{payment.GrossAmount},{payment.AdvanceDeduction},{payment.DebtDeduction},{payment.IncentiveAddition},{payment.NetAmount},{payment.PaymentMethod},{payment.PaymentDate:yyyy-MM-dd}\n";
+//                    csv += $"{payment.PaymentId},{payment.SupplierId},{payment.Supplier?.Name},{payment.LeafWeight},{payment.Rate},{payment.GrossAmount},{payment.IncentiveAddition},{payment.NetAmount},{payment.PaymentMethod},{payment.PaymentDate:yyyy-MM-dd}\n";
 //                }
 //                return System.Text.Encoding.UTF8.GetBytes(csv);
 //            }
 //            return null;
 //        }
 
-//        /// <summary>
-//        /// Retrieves all payment history records.
-//        /// </summary>
-//        /// <returns>A list of PaymentHistory objects.</returns>
 //        public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync()
 //        {
 //            return await _context.PaymentHistory
@@ -314,19 +285,15 @@
 //                .ToListAsync();
 //        }
 
-//        /// <summary>
-//        /// Retrieves the total amount paid for each supplier.
-//        /// </summary>
-//        /// <returns>A list of SupplierTotalPaymentDTOs.</returns>
 //        public async Task<IEnumerable<SupplierTotalPaymentDTO>> GetTotalPaymentsBySupplierAsync()
 //        {
 //            return await _context.Payments
-//                .Include(p => p.Supplier) // Ensure supplier data is loaded for name
+//                .Include(p => p.Supplier)
 //                .GroupBy(p => p.SupplierId)
 //                .Select(g => new SupplierTotalPaymentDTO
 //                {
 //                    SupplierId = g.Key,
-//                    SupplierName = g.First().Supplier.Name, // Get supplier name from the first payment in the group
+//                    SupplierName = g.First().Supplier.Name,
 //                    TotalAmountPaid = g.Sum(p => p.NetAmount)
 //                })
 //                .OrderBy(s => s.SupplierName)
@@ -349,19 +316,13 @@ namespace paymentManager.Services
     public class PaymentService : IPaymentService
     {
         private readonly ApplicationDbContext _context;
-        //private readonly IAdvanceService _advanceService;
-        //private readonly IDebtService _debtService;
         private readonly IIncentiveService _incentiveService;
 
         public PaymentService(
             ApplicationDbContext context,
-            //IAdvanceService advanceService = null,
-            //IDebtService debtService = null,
             IIncentiveService incentiveService = null)
         {
             _context = context;
-            //_advanceService = advanceService;
-            //_debtService = debtService;
             _incentiveService = incentiveService;
         }
 
@@ -413,19 +374,16 @@ namespace paymentManager.Services
             {
                 payment.CreatedBy = username;
                 payment.CreatedDate = DateTime.Now;
-
                 _context.Payments.Add(payment);
                 await _context.SaveChangesAsync();
 
                 var history = new PaymentHistory
                 {
                     PaymentId = payment.PaymentId,
-                    SourceId = payment.PaymentId, // SourceId is the PaymentId
-                    SourceType = "Payment", // Indicate source type
+                    SupplierId = payment.SupplierId, // Added SupplierId
                     Action = "Created",
-                    ActionBy = username,
                     ActionDate = DateTime.Now,
-                    Details = $"Payment of {payment.NetAmount:C} created for supplier {payment.SupplierId}"
+                    Details = $"Payment of {payment.NetAmount:C} created for supplier {payment.Supplier?.Name ?? payment.SupplierId.ToString()}"
                 };
                 _context.PaymentHistory.Add(history);
                 await _context.SaveChangesAsync();
@@ -453,12 +411,10 @@ namespace paymentManager.Services
                 var history = new PaymentHistory
                 {
                     PaymentId = payment.PaymentId,
-                    SourceId = payment.PaymentId, // SourceId is the PaymentId
-                    SourceType = "Payment", // Indicate source type
+                    SupplierId = payment.SupplierId, // Added SupplierId
                     Action = "Updated",
-                    ActionBy = username,
                     ActionDate = DateTime.Now,
-                    Details = $"Payment of {payment.NetAmount:C} updated for supplier {payment.SupplierId}"
+                    Details = $"Payment of {payment.NetAmount:C} updated for supplier {payment.Supplier?.Name ?? payment.SupplierId.ToString()}"
                 };
                 _context.PaymentHistory.Add(history);
                 await _context.SaveChangesAsync();
@@ -483,12 +439,10 @@ namespace paymentManager.Services
                 var history = new PaymentHistory
                 {
                     PaymentId = payment.PaymentId,
-                    SourceId = payment.PaymentId, // SourceId is the PaymentId
-                    SourceType = "Payment", // Indicate source type
+                    SupplierId = payment.SupplierId, // Added SupplierId
                     Action = "Deleted",
-                    ActionBy = username,
                     ActionDate = DateTime.Now,
-                    Details = $"Payment of {payment.NetAmount:C} deleted for supplier {payment.SupplierId}"
+                    Details = $"Payment of {payment.NetAmount:C} deleted for supplier {payment.Supplier?.Name ?? payment.SupplierId.ToString()}"
                 };
                 _context.PaymentHistory.Add(history);
                 await _context.SaveChangesAsync();
@@ -528,7 +482,9 @@ namespace paymentManager.Services
             {
                 query = query.Where(p => p.PaymentDate >= startDate.Value && p.PaymentDate <= endDate.Value);
             }
+
             var payments = await query.ToListAsync();
+
             if (!payments.Any())
             {
                 return new
@@ -536,24 +492,22 @@ namespace paymentManager.Services
                     TotalPayments = 0,
                     TotalAmount = 0m,
                     TotalGrossAmount = 0m,
-                    TotalAdvanceDeductions = 0m,
-                    TotalDebtDeductions = 0m,
                     TotalIncentiveAdditions = 0m,
                     AveragePayment = 0m,
                     PaymentsByMethod = new List<object>()
                 };
             }
+
             var paymentsByMethod = payments
                 .GroupBy(p => p.PaymentMethod)
                 .Select(g => new { Method = g.Key, Count = g.Count(), Total = g.Sum(p => p.NetAmount) })
                 .ToList();
+
             return new
             {
                 TotalPayments = payments.Count,
                 TotalAmount = payments.Sum(p => p.NetAmount),
                 TotalGrossAmount = payments.Sum(p => p.GrossAmount),
-                TotalAdvanceDeductions = payments.Sum(p => p.AdvanceDeduction),
-                TotalDebtDeductions = payments.Sum(p => p.DebtDeduction),
                 TotalIncentiveAdditions = payments.Sum(p => p.IncentiveAddition),
                 AveragePayment = payments.Average(p => p.NetAmount),
                 PaymentsByMethod = paymentsByMethod
@@ -574,9 +528,11 @@ namespace paymentManager.Services
                 errors.Add("Rate must be greater than 0");
             if (request.NetAmount < 0)
                 errors.Add("Net amount cannot be negative");
+
             var validMethods = new[] { "Cash", "Bank Transfer", "Cheque" };
             if (!validMethods.Contains(request.PaymentMethod))
                 errors.Add("Invalid payment method");
+
             return new
             {
                 isValid = errors.Count == 0,
@@ -584,34 +540,37 @@ namespace paymentManager.Services
             };
         }
 
-        public async Task<IEnumerable<object>> GetPaymentHistoryAsync(int paymentId)
+        public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync(int paymentId)
         {
             try
             {
                 return await _context.PaymentHistory
-                    .Where(h => h.PaymentId == paymentId && h.SourceType == "Payment") // Filter for Payment source
+                    .Where(h => h.PaymentId == paymentId) // Filter by specific payment ID
                     .OrderByDescending(h => h.ActionDate)
-                    .Select(h => new
+                    .Select(h => new PaymentHistory // Select all fields from the model
                     {
-                        h.Action,
-                        h.ActionBy,
-                        h.ActionDate,
-                        h.Details,
-                        h.SourceId,
-                        h.SourceType
+                        HistoryId = h.HistoryId,
+                        PaymentId = h.PaymentId,
+                        SupplierId = h.SupplierId,
+                        Action = h.Action,
+                        ActionDate = h.ActionDate,
+                        Details = h.Details,
                     })
                     .ToListAsync();
             }
             catch
             {
-                return new List<object>();
+                return new List<PaymentHistory>();
             }
         }
+
+        
 
         public async Task<byte[]> GeneratePaymentReceiptAsync(int paymentId)
         {
             var payment = await GetPaymentByIdAsync(paymentId);
             if (payment == null) return null;
+
             var receiptContent = $"Payment Receipt\nPayment ID: {payment.PaymentId}\nSupplier: {payment.Supplier?.Name}\nAmount: {payment.NetAmount:C}\nDate: {payment.PaymentDate:yyyy-MM-dd}";
             return System.Text.Encoding.UTF8.GetBytes(receiptContent);
         }
@@ -623,20 +582,22 @@ namespace paymentManager.Services
             {
                 query = query.Where(p => p.PaymentDate >= startDate.Value && p.PaymentDate <= endDate.Value);
             }
+
             var payments = await query.ToListAsync();
+
             if (format.ToLower() == "csv")
             {
-                var csv = "PaymentId,SupplierId,SupplierName,LeafWeight,Rate,GrossAmount,AdvanceDeduction,DebtDeduction,IncentiveAddition,NetAmount,PaymentMethod,PaymentDate\n";
+                var csv = "PaymentId,SupplierId,SupplierName,LeafWeight,Rate,GrossAmount,IncentiveAddition,NetAmount,PaymentMethod,PaymentDate\n";
                 foreach (var payment in payments)
                 {
-                    csv += $"{payment.PaymentId},{payment.SupplierId},{payment.Supplier?.Name},{payment.LeafWeight},{payment.Rate},{payment.GrossAmount},{payment.AdvanceDeduction},{payment.DebtDeduction},{payment.IncentiveAddition},{payment.NetAmount},{payment.PaymentMethod},{payment.PaymentDate:yyyy-MM-dd}\n";
+                    csv += $"{payment.PaymentId},{payment.SupplierId},{payment.Supplier?.Name},{payment.LeafWeight},{payment.Rate},{payment.GrossAmount},{payment.IncentiveAddition},{payment.NetAmount},{payment.PaymentMethod},{payment.PaymentDate:yyyy-MM-dd}\n";
                 }
                 return System.Text.Encoding.UTF8.GetBytes(csv);
             }
             return null;
         }
 
-        public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync()
+        public async Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync() // This method gets ALL history
         {
             return await _context.PaymentHistory
                 .OrderByDescending(h => h.ActionDate)
@@ -656,6 +617,11 @@ namespace paymentManager.Services
                 })
                 .OrderBy(s => s.SupplierName)
                 .ToListAsync();
+        }
+
+        Task<IEnumerable<object>> IPaymentService.GetPaymentHistoryAsync(int paymentId)
+        {
+            throw new NotImplementedException();
         }
     }
 }

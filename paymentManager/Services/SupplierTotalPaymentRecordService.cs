@@ -5,7 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging; // Added for logging
+using Microsoft.Extensions.Logging;
+using System.Text; // Added for StringBuilder
 
 namespace paymentManager.Services
 {
@@ -25,7 +26,6 @@ namespace paymentManager.Services
             _logger.LogInformation("Fetching all supplier total payment records.");
             return await _context.SupplierTotalPaymentRecords
                 .Include(r => r.Supplier)
-                .OrderByDescending(r => r.RecordDate)
                 .ToListAsync();
         }
 
@@ -40,15 +40,25 @@ namespace paymentManager.Services
         public async Task<SupplierTotalPaymentRecord> CreateSupplierTotalPaymentRecordAsync(SupplierTotalPaymentRecord record, string username)
         {
             _logger.LogInformation("Creating new supplier total payment record for supplier {SupplierId}", record.SupplierId);
-            record.CreatedBy = username;
             record.CreatedDate = DateTime.Now;
-            record.UpdatedBy = username;
-            record.UpdatedDate = DateTime.Now;
             record.Status = "Pending"; // Default status
+
+            // Fetch supplier details to get the bank account and ensure name is correct
+            var supplier = await _context.Suppliers.FindAsync(record.SupplierId);
+            if (supplier != null)
+            {
+                record.SupplierName = supplier.Name; // Ensure supplier name is set
+                record.BankAccount = supplier.BankAccount; // Set bank account from supplier
+            }
+            else
+            {
+                _logger.LogWarning("Supplier with ID {SupplierId} not found when creating total payment record.", record.SupplierId);
+                // Optionally throw an exception or handle this case
+                throw new InvalidOperationException($"Supplier with ID {record.SupplierId} not found.");
+            }
 
             _context.SupplierTotalPaymentRecords.Add(record);
             await _context.SaveChangesAsync();
-
             _logger.LogInformation("Supplier total payment record created with ID: {RecordId}", record.Id);
             return record;
         }
@@ -63,34 +73,31 @@ namespace paymentManager.Services
                 return null;
             }
 
+            // Store original status for history check
+            var originalStatus = existingRecord.Status;
+
             // Update fields
             existingRecord.SupplierId = record.SupplierId;
             existingRecord.SupplierName = record.SupplierName;
             existingRecord.TotalAmount = record.TotalAmount;
-            existingRecord.RecordDate = record.RecordDate;
-            existingRecord.PeriodStartDate = record.PeriodStartDate;
-            existingRecord.PeriodEndDate = record.PeriodEndDate;
-            existingRecord.UpdatedBy = username;
-            existingRecord.UpdatedDate = DateTime.Now;
+            existingRecord.PaymentMethod = record.PaymentMethod;
+            existingRecord.BankAccount = record.BankAccount;
+            existingRecord.Status = record.Status; // Update status
 
-            // Check for status change to "Done"
-            if (existingRecord.Status != "Done" && record.Status == "Done")
+            // Check for status change to "Done" and add to PaymentHistory
+            if (originalStatus != "Done" && record.Status == "Done")
             {
                 _logger.LogInformation("Supplier total payment record {RecordId} status changed to Done. Adding to payment history.", record.Id);
-                // Add to PaymentHistory
                 var history = new PaymentHistory
                 {
-                    PaymentId = 0, // No direct payment ID, as this is a total record
-                    SourceId = record.Id,
-                    SourceType = "SupplierTotalPaymentRecord",
+                    PaymentId = null, // This history is for a SupplierTotalPaymentRecord, not a specific Payment
+                    SupplierId = record.SupplierId, // Associate with the supplier
                     Action = "Marked Done",
-                    ActionBy = username,
                     ActionDate = DateTime.Now,
-                    Details = $"Supplier Total Payment Record for {record.SupplierName} (Period: {record.PeriodStartDate:yyyy-MM-dd} to {record.PeriodEndDate:yyyy-MM-dd}) marked as Done. Amount: {record.TotalAmount:C}"
+                    Details = $"Supplier Total Payment Record ID: {record.Id} for {record.SupplierName} marked as Done. Amount: {record.TotalAmount:C}. Method: {record.PaymentMethod}, Bank: {record.BankAccount}"
                 };
                 _context.PaymentHistory.Add(history);
             }
-            existingRecord.Status = record.Status; // Update status last
 
             await _context.SaveChangesAsync();
             _logger.LogInformation("Supplier total payment record {RecordId} updated successfully.", record.Id);
@@ -109,9 +116,36 @@ namespace paymentManager.Services
 
             _context.SupplierTotalPaymentRecords.Remove(record);
             await _context.SaveChangesAsync();
-
             _logger.LogInformation("Supplier total payment record {RecordId} deleted successfully.", id);
             return true;
+        }
+
+        public async Task<byte[]> ExportSupplierTotalPaymentRecordsAsync(string format)
+        {
+            var records = await _context.SupplierTotalPaymentRecords
+                .Include(r => r.Supplier)
+                .ToListAsync();
+
+            if (format.ToLower() == "csv" || format.ToLower() == "excel") // Excel can open CSV
+            {
+                var sb = new StringBuilder();
+                // CSV Header - Updated to match the fields in SupplierTotalPaymentRecord
+                sb.AppendLine("RecordId,SupplierId,SupplierName,TotalAmount,Status,PaymentMethod,BankAccount,CreatedDate");
+
+                foreach (var record in records)
+                {
+                    sb.AppendLine($"{record.Id}," +
+                                  $"{record.SupplierId}," +
+                                  $"\"{record.SupplierName.Replace("\"", "\"\"")}\"," + // Handle commas in names
+                                  $"{record.TotalAmount}," +
+                                  $"{record.Status}," +
+                                  $"\"{record.PaymentMethod?.Replace("\"", "\"\"")}\"," +
+                                  $"\"{record.BankAccount?.Replace("\"", "\"\"")}\"," +
+                                  $"{record.CreatedDate:yyyy-MM-dd HH:mm:ss}");
+                }
+                return Encoding.UTF8.GetBytes(sb.ToString());
+            }
+            return null; // Or throw an exception for unsupported format
         }
     }
 }

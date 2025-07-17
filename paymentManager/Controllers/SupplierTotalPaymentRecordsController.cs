@@ -141,5 +141,31 @@ namespace paymentManager.Controllers
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
+
+        // GET: api/SupplierTotalPaymentRecords/export?format=csv
+        [HttpGet("export")]
+        public async Task<ActionResult> ExportSupplierTotalPaymentRecords([FromQuery] string format = "csv")
+        {
+            try
+            {
+                _logger.LogInformation("Exporting supplier total payment records in format: {Format}", format);
+                var exportData = await _service.ExportSupplierTotalPaymentRecordsAsync(format);
+                if (exportData == null)
+                {
+                    _logger.LogWarning("Invalid export format requested: {Format}", format);
+                    return BadRequest(new { message = "Invalid export format" });
+                }
+
+                var contentType = "text/csv";
+                var fileName = $"supplier-total-payments-export.csv"; // Always CSV for Excel compatibility
+
+                return File(exportData, contentType, fileName);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error exporting supplier total payment records in format: {Format}", format);
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
+            }
+        }
     }
 }

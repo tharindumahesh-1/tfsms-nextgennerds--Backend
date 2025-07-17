@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace paymentManager.Models
@@ -13,23 +15,26 @@ namespace paymentManager.Models
         public string Name { get; set; }
 
         [StringLength(20)]
-        public string Contact { get; set; } // Matches your existing service
+        public string Contact { get; set; }
 
         [StringLength(100)]
         public string Email { get; set; }
 
         [StringLength(200)]
-        public string Area { get; set; } // Matches your existing service
+        public string Area { get; set; }
+
+        public DateTime JoinDate { get; set; } = DateTime.Now;
 
         public bool IsActive { get; set; } = true;
 
-        public DateTime JoinDate { get; set; } = DateTime.Now; // Matches your existing service
+        [StringLength(50)] // New: Bank Account Number
+        public string BankAccount { get; set; }
 
         // Navigation properties
-        public virtual ICollection<Payment> Payments { get; set; } = new List<Payment>();
-        //public virtual ICollection<Advance> Advances { get; set; } = new List<Advance>();
-        //public virtual ICollection<Debt> Debts { get; set; } = new List<Debt>();
-        public virtual ICollection<Incentive> Incentives { get; set; } = new List<Incentive>();
-        public virtual ICollection<GreenLeafData> GreenLeafData { get; set; } = new List<GreenLeafData>();
+        public ICollection<Payment> Payments { get; set; }
+        //public ICollection<Advance> Advances { get; set; }
+        //public ICollection<Debt> Debts { get; set; }
+        public ICollection<Incentive> Incentives { get; set; }
+        public ICollection<GreenLeafData> GreenLeafData { get; set; } // Ensure this is here
     }
 }

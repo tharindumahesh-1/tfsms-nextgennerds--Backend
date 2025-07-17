@@ -17,10 +17,7 @@ namespace paymentManager.DTOs
         [Range(0, double.MaxValue, ErrorMessage = "Gross amount cannot be negative")]
         public decimal GrossAmount { get; set; }
         [Range(0, double.MaxValue, ErrorMessage = "Advance deduction cannot be negative")]
-        public decimal AdvanceDeduction { get; set; } = 0;
-        [Range(0, double.MaxValue, ErrorMessage = "Debt deduction cannot be negative")]
-        public decimal DebtDeduction { get; set; } = 0;
-        [Range(0, double.MaxValue, ErrorMessage = "Incentive addition cannot be negative")]
+       
         public decimal IncentiveAddition { get; set; } = 0;
         [Required]
         [Range(0, double.MaxValue, ErrorMessage = "Net amount cannot be negative")]

@@ -199,11 +199,6 @@ namespace paymentManager.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("PaymentId"));
 
-                    b.Property<decimal>("AdvanceDeduction")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
-
                     b.Property<string>("CreatedBy")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -213,11 +208,6 @@ namespace paymentManager.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
-
-                    b.Property<decimal>("DebtDeduction")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
 
                     b.Property<decimal>("GrossAmount")
                         .HasColumnType("decimal(18,2)");
@@ -274,11 +264,6 @@ namespace paymentManager.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
-                    b.Property<string>("ActionBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
                     b.Property<DateTime>("ActionDate")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
@@ -289,15 +274,11 @@ namespace paymentManager.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<int>("PaymentId")
+                    b.Property<int?>("PaymentId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("SourceId")
+                    b.Property<int>("SupplierId")
                         .HasColumnType("int");
-
-                    b.Property<string>("SourceType")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("HistoryId");
 
@@ -307,8 +288,8 @@ namespace paymentManager.Migrations
                     b.HasIndex("PaymentId")
                         .HasDatabaseName("IX_PaymentHistory_PaymentId");
 
-                    b.HasIndex("SourceType")
-                        .HasDatabaseName("IX_PaymentHistory_SourceType");
+                    b.HasIndex("SupplierId")
+                        .HasDatabaseName("IX_PaymentHistory_SupplierId");
 
                     b.ToTable("PaymentHistory");
                 });
@@ -325,6 +306,11 @@ namespace paymentManager.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("BankAccount")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Contact")
                         .IsRequired()
@@ -364,24 +350,20 @@ namespace paymentManager.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("CreatedBy")
+                    b.Property<string>("BankAccount")
                         .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<DateTime>("CreatedDate")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2")
                         .HasDefaultValueSql("GETDATE()");
 
-                    b.Property<DateTime>("PeriodEndDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("PeriodStartDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("RecordDate")
-                        .HasColumnType("datetime2");
+                    b.Property<string>("PaymentMethod")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -399,20 +381,7 @@ namespace paymentManager.Migrations
                     b.Property<decimal>("TotalAmount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<string>("UpdatedBy")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<DateTime>("UpdatedDate")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("datetime2")
-                        .HasDefaultValueSql("GETDATE()");
-
                     b.HasKey("Id");
-
-                    b.HasIndex("RecordDate")
-                        .HasDatabaseName("IX_SupplierTotalPaymentRecord_RecordDate");
 
                     b.HasIndex("Status")
                         .HasDatabaseName("IX_SupplierTotalPaymentRecord_Status");
@@ -510,8 +479,7 @@ namespace paymentManager.Migrations
                     b.HasOne("paymentManager.Models.Payment", "Payment")
                         .WithMany("PaymentHistories")
                         .HasForeignKey("PaymentId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Payment");
                 });

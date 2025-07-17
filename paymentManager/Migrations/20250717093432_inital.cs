@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace paymentManager.Migrations
 {
     /// <inheritdoc />
-    public partial class initial : Migration
+    public partial class inital : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
@@ -59,8 +59,9 @@ namespace paymentManager.Migrations
                     Contact = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
                     Email = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
                     Area = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
+                    JoinDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETDATE()"),
                     IsActive = table.Column<bool>(type: "bit", nullable: false, defaultValue: true),
-                    JoinDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETDATE()")
+                    BankAccount = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false)
                 },
                 constraints: table =>
                 {
@@ -85,64 +86,6 @@ namespace paymentManager.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_TeaReturns", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Advances",
-                columns: table => new
-                {
-                    AdvanceId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    SupplierId = table.Column<int>(type: "int", nullable: false),
-                    AdvanceAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    BalanceAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    Purpose = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    AdvanceType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    RecoveredAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false, defaultValue: 0m),
-                    RecoveryPercentage = table.Column<decimal>(type: "decimal(5,2)", nullable: false),
-                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    IssueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Advances", x => x.AdvanceId);
-                    table.ForeignKey(
-                        name: "FK_Advances_Suppliers_SupplierId",
-                        column: x => x.SupplierId,
-                        principalTable: "Suppliers",
-                        principalColumn: "SupplierId",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "Debts",
-                columns: table => new
-                {
-                    DebtId = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    SupplierId = table.Column<int>(type: "int", nullable: false),
-                    BalanceAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    DeductionsMade = table.Column<decimal>(type: "decimal(18,2)", nullable: false, defaultValue: 0m),
-                    Description = table.Column<string>(type: "nvarchar(200)", maxLength: 200, nullable: false),
-                    DebtType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
-                    DeductionPercentage = table.Column<decimal>(type: "decimal(5,2)", nullable: false, defaultValue: 20m),
-                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false, defaultValue: "Active"),
-                    IssueDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    CreatedBy = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_Debts", x => x.DebtId);
-                    table.ForeignKey(
-                        name: "FK_Debts_Suppliers_SupplierId",
-                        column: x => x.SupplierId,
-                        principalTable: "Suppliers",
-                        principalColumn: "SupplierId",
-                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
@@ -223,12 +166,38 @@ namespace paymentManager.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "SupplierTotalPaymentRecords",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    SupplierId = table.Column<int>(type: "int", nullable: false),
+                    SupplierName = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
+                    TotalAmount = table.Column<decimal>(type: "decimal(18,2)", nullable: false),
+                    Status = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    PaymentMethod = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    BankAccount = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", maxLength: 100, nullable: false, defaultValueSql: "GETDATE()")
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SupplierTotalPaymentRecords", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_SupplierTotalPaymentRecords_Suppliers_SupplierId",
+                        column: x => x.SupplierId,
+                        principalTable: "Suppliers",
+                        principalColumn: "SupplierId",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "PaymentHistory",
                 columns: table => new
                 {
                     HistoryId = table.Column<int>(type: "int", nullable: false)
                         .Annotation("SqlServer:Identity", "1, 1"),
                     PaymentId = table.Column<int>(type: "int", nullable: false),
+                    SupplierId = table.Column<int>(type: "int", nullable: false),
                     Action = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
                     ActionDate = table.Column<DateTime>(type: "datetime2", nullable: false, defaultValueSql: "GETDATE()"),
                     ActionBy = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
@@ -244,16 +213,6 @@ namespace paymentManager.Migrations
                         principalColumn: "PaymentId",
                         onDelete: ReferentialAction.Cascade);
                 });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Advance_SupplierId",
-                table: "Advances",
-                column: "SupplierId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Debt_SupplierId",
-                table: "Debts",
-                column: "SupplierId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_GreenLeafData_CreatedDate",
@@ -276,6 +235,11 @@ namespace paymentManager.Migrations
                 column: "SupplierId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_PaymentHistory_ActionDate",
+                table: "PaymentHistory",
+                column: "ActionDate");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_PaymentHistory_PaymentId",
                 table: "PaymentHistory",
                 column: "PaymentId");
@@ -294,17 +258,21 @@ namespace paymentManager.Migrations
                 name: "IX_Payment_SupplierId",
                 table: "Payments",
                 column: "SupplierId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SupplierTotalPaymentRecord_Status",
+                table: "SupplierTotalPaymentRecords",
+                column: "Status");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SupplierTotalPaymentRecord_SupplierId",
+                table: "SupplierTotalPaymentRecords",
+                column: "SupplierId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "Advances");
-
-            migrationBuilder.DropTable(
-                name: "Debts");
-
             migrationBuilder.DropTable(
                 name: "DenaturedTeas");
 
@@ -319,6 +287,9 @@ namespace paymentManager.Migrations
 
             migrationBuilder.DropTable(
                 name: "PaymentHistory");
+
+            migrationBuilder.DropTable(
+                name: "SupplierTotalPaymentRecords");
 
             migrationBuilder.DropTable(
                 name: "TeaReturns");

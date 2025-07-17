@@ -134,15 +134,11 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
   options.UseSqlServer(connectionString));
 
 // Register your services for dependency injection
-//builder.Services.AddScoped<GreenLeafDataService>();
-//builder.Services.AddScoped<IncentiveDataService>();
 
 // Register additional services (from previous context)
 builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<GreenLeafService>(); // Assuming this is a different GreenLeafService if it exists
 builder.Services.AddScoped<IPaymentService, PaymentService>();
-//builder.Services.AddScoped<IAdvanceService, AdvanceService>();
-//builder.Services.AddScoped<IDebtService, DebtService>();
 builder.Services.AddScoped<IIncentiveService, IncentiveService>();
 builder.Services.AddScoped<IDenaturedTeaService, DenaturedTeaService>();
 builder.Services.AddScoped<ITeaReturnService, TeaReturnService>();

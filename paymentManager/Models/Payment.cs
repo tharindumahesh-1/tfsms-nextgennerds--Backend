@@ -24,12 +24,8 @@ namespace paymentManager.Models
         public decimal GrossAmount { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
-        public decimal AdvanceDeduction { get; set; } = 0;
 
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal DebtDeduction { get; set; } = 0;
 
-        [Column(TypeName = "decimal(18,2)")]
         public decimal IncentiveAddition { get; set; } = 0;
 
         [Required]

@@ -7,8 +7,6 @@
         public decimal LeafWeight { get; set; }
         public decimal Rate { get; set; }
         public decimal GrossAmount { get; set; }
-        public decimal AdvanceDeduction { get; set; }
-        public decimal DebtDeduction { get; set; }
         public decimal IncentiveAddition { get; set; }
         public decimal NetAmount { get; set; }
         public string PaymentMethod { get; set; }

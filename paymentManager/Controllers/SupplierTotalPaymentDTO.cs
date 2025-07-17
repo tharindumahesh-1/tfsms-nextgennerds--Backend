@@ -1,6 +1,6 @@
-﻿namespace paymentManager.Controllers
-{
-    public class SupplierTotalPaymentDTO
-    {
-    }
-}
+﻿//namespace paymentManager.Controllers
+//{
+//    public class SupplierTotalPaymentDTO
+//    {
+//    }
+//}
