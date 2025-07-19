@@ -1,9 +1,10 @@
-﻿// Controllers/GreenLeafController.cs
-// Updated to use GreenLeafData and match your Angular service expectations
-using Microsoft.AspNetCore.Mvc;
-using System.Threading.Tasks;
-using paymentManager.Services;
+﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using paymentManager.Data;
 using paymentManager.Models;
+using System;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace paymentManager.Controllers
 {
@@ -11,84 +12,139 @@ namespace paymentManager.Controllers
     [ApiController]
     public class GreenLeafController : ControllerBase
     {
-        private readonly GreenLeafService _greenLeafService;
+        private readonly ApplicationDbContext _context;
+        private readonly ILogger<GreenLeafController> _logger;
 
-        public GreenLeafController(GreenLeafService greenLeafService)
+        public GreenLeafController(ApplicationDbContext context, ILogger<GreenLeafController> logger)
         {
-            _greenLeafService = greenLeafService;
+            _context = context;
+            _logger = logger;
         }
 
-        /// <summary>
-        /// GET: api/GreenLeaf/supplier/{supplierId}/latest-weight
-        /// Retrieves the latest green leaf weight for a specific supplier.
-        /// This matches your Angular service method: getLatestGreenLeafWeight()
-        /// </summary>
-        /// <param name="supplierId">The ID of the supplier.</param>
-        /// <returns>The latest green leaf weight as a decimal.</returns>
-        [HttpGet("supplier/{supplierId}/latest-weight")]
-        public async Task<ActionResult<decimal>> GetLatestGreenLeafWeight(int supplierId)
+        // GET: api/greenleaf
+        [HttpGet]
+        public async Task<ActionResult<IEnumerable<GreenLeafData>>> GetGreenLeafData()
         {
             try
             {
-                var weight = await _greenLeafService.GetLatestGreenLeafWeightBySupplierId(supplierId);
-                return Ok(weight);
+                var greenLeafData = await _context.GreenLeafData
+                    .Include(g => g.Supplier)
+                    .OrderByDescending(g => g.CreatedDate)
+                    .ToListAsync();
+
+                return Ok(greenLeafData);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error retrieving green leaf weight: {ex.Message}");
+                _logger.LogError(ex, "Error fetching green leaf data");
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
             }
         }
 
-        /// <summary>
-        /// GET: api/GreenLeaf/supplier/{supplierId}
-        /// Retrieves all green leaf data for a specific supplier.
-        /// This matches your Angular service method: getGreenLeafDataBySupplier()
-        /// </summary>
-        /// <param name="supplierId">The ID of the supplier.</param>
-        /// <returns>List of GreenLeafData for the supplier.</returns>
+        // GET: api/greenleaf/supplier/5
         [HttpGet("supplier/{supplierId}")]
-        public async Task<ActionResult<List<GreenLeafData>>> GetGreenLeafDataBySupplier(int supplierId)
+        public async Task<ActionResult<IEnumerable<GreenLeafData>>> GetGreenLeafDataBySupplier(int supplierId)
         {
             try
             {
-                var data = await _greenLeafService.GetGreenLeafDataBySupplier(supplierId);
-                return Ok(data);
+                var greenLeafData = await _context.GreenLeafData
+                    .Where(g => g.SupplierId == supplierId)
+                    .Include(g => g.Supplier)
+                    .OrderByDescending(g => g.CreatedDate)
+                    .ToListAsync();
+
+                return Ok(greenLeafData);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error retrieving green leaf data: {ex.Message}");
+                _logger.LogError(ex, "Error fetching green leaf data for supplier {SupplierId}", supplierId);
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
             }
         }
 
-        /// <summary>
-        /// GET: api/GreenLeaf/supplier/{supplierId}/total
-        /// Retrieves total green leaf weight for a supplier within a date range.
-        /// This matches your Angular service method: getTotalGreenLeafBySupplier()
-        /// </summary>
-        /// <param name="supplierId">The ID of the supplier.</param>
-        /// <param name="startDate">Start date for the range.</param>
-        /// <param name="endDate">End date for the range.</param>
-        /// <returns>Total weight within the date range.</returns>
+        // GET: api/greenleaf/supplier/5/latest-weights
+        [HttpGet("supplier/{supplierId}/latest-weights")]
+        public async Task<ActionResult<object>> GetLatestGreenLeafWeights(int supplierId)
+        {
+            try
+            {
+                var latestGreenLeaf = await _context.GreenLeafData
+                    .Where(g => g.SupplierId == supplierId)
+                    .OrderByDescending(g => g.CreatedDate)
+                    .FirstOrDefaultAsync();
+
+                if (latestGreenLeaf == null)
+                {
+                    return Ok(new { NormalTeaLeafWeight = 0, GoldenTipTeaLeafWeight = 0 });
+                }
+
+                return Ok(new
+                {
+                    NormalTeaLeafWeight = latestGreenLeaf.NormalTeaLeafWeight,
+                    GoldenTipTeaLeafWeight = latestGreenLeaf.GoldenTipTeaLeafWeight
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching latest green leaf weights for supplier {SupplierId}", supplierId);
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
+            }
+        }
+
+        // GET: api/greenleaf/supplier/5/total
         [HttpGet("supplier/{supplierId}/total")]
         public async Task<ActionResult<decimal>> GetTotalGreenLeafBySupplier(
             int supplierId,
-            [FromQuery] string startDate,
-            [FromQuery] string endDate)
+            [FromQuery] DateTime startDate,
+            [FromQuery] DateTime endDate)
         {
             try
             {
-                if (!DateTime.TryParse(startDate, out DateTime start) ||
-                    !DateTime.TryParse(endDate, out DateTime end))
-                {
-                    return BadRequest("Invalid date format. Please use YYYY-MM-DD format.");
-                }
+                var totalNormalWeight = await _context.GreenLeafData
+                    .Where(g => g.SupplierId == supplierId &&
+                               g.CreatedDate >= startDate &&
+                               g.CreatedDate <= endDate)
+                    .SumAsync(g => g.NormalTeaLeafWeight);
 
-                var totalWeight = await _greenLeafService.GetTotalGreenLeafBySupplier(supplierId, start, end);
-                return Ok(totalWeight);
+                var totalGoldenTipWeight = await _context.GreenLeafData
+                    .Where(g => g.SupplierId == supplierId &&
+                               g.CreatedDate >= startDate &&
+                               g.CreatedDate <= endDate)
+                    .SumAsync(g => g.GoldenTipTeaLeafWeight);
+
+                return Ok(totalNormalWeight + totalGoldenTipWeight);
             }
             catch (Exception ex)
             {
-                return StatusCode(500, $"Error retrieving total green leaf weight: {ex.Message}");
+                _logger.LogError(ex, "Error fetching total green leaf for supplier {SupplierId}", supplierId);
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
+            }
+        }
+
+        // POST: api/greenleaf
+        [HttpPost]
+        public async Task<ActionResult<GreenLeafData>> CreateGreenLeafData(GreenLeafData greenLeafData)
+        {
+            try
+            {
+                if (!ModelState.IsValid)
+                {
+                    return BadRequest(ModelState);
+                }
+
+                greenLeafData.CreatedDate = DateTime.Now;
+                greenLeafData.CreatedBy = User.Identity?.Name ?? "System";
+
+                _context.GreenLeafData.Add(greenLeafData);
+                await _context.SaveChangesAsync();
+
+                return CreatedAtAction(nameof(GetGreenLeafDataBySupplier),
+                    new { supplierId = greenLeafData.SupplierId }, greenLeafData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error creating green leaf data");
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
             }
         }
     }

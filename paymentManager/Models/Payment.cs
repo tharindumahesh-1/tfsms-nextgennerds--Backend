@@ -1,4 +1,6 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System;
+using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace paymentManager.Models
@@ -13,7 +15,11 @@ namespace paymentManager.Models
 
         [Required]
         [Column(TypeName = "decimal(18,2)")]
-        public decimal LeafWeight { get; set; }
+        public decimal NormalTeaLeafWeight  { get; set; }
+
+        [Required]
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal GoldenTipTeaLeafWeight { get; set; }
 
         [Required]
         [Column(TypeName = "decimal(18,2)")]
@@ -23,9 +29,11 @@ namespace paymentManager.Models
         [Column(TypeName = "decimal(18,2)")]
         public decimal GrossAmount { get; set; }
 
+        [Required]
         [Column(TypeName = "decimal(18,2)")]
+        public decimal BankAccount { get; set; }
 
-
+        [Column(TypeName = "decimal(18,2)")]
         public decimal IncentiveAddition { get; set; } = 0;
 
         [Required]

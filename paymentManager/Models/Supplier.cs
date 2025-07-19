@@ -14,27 +14,27 @@ namespace paymentManager.Models
         [StringLength(100)]
         public string Name { get; set; }
 
+        [StringLength(50)]
+        public string BankAccount { get; set; }
+
         [StringLength(20)]
         public string Contact { get; set; }
 
-        [StringLength(100)]
-        public string Email { get; set; }
-
-        [StringLength(200)]
+        [StringLength(50)]
         public string Area { get; set; }
 
         public DateTime JoinDate { get; set; } = DateTime.Now;
 
         public bool IsActive { get; set; } = true;
 
-        [StringLength(50)] // New: Bank Account Number
-        public string BankAccount { get; set; }
+        public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        [StringLength(100)]
+        public string CreatedBy { get; set; } = "System";
 
         // Navigation properties
-        public ICollection<Payment> Payments { get; set; }
-        //public ICollection<Advance> Advances { get; set; }
-        //public ICollection<Debt> Debts { get; set; }
-        public ICollection<Incentive> Incentives { get; set; }
-        public ICollection<GreenLeafData> GreenLeafData { get; set; } // Ensure this is here
+        public virtual ICollection<Payment> Payments { get; set; }
+        public virtual ICollection<GreenLeafData> GreenLeafData { get; set; }
+        public virtual ICollection<Incentive> Incentives { get; set; }
     }
 }

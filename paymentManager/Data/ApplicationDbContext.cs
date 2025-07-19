@@ -1,15 +1,20 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using paymentManager.Models;
 using System.Collections.Generic;
 using System.Reflection.Emit;
 
 namespace paymentManager.Data
 {
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : IdentityDbContext 
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
+
+        public DbSet<AppUser> AppUsers { get; set; }
+
+        public DbSet<PasswordResetToken> PasswordResetTokens { get; set; }
 
         public DbSet<Supplier> Suppliers { get; set; }
         public DbSet<GreenLeafData> GreenLeafData { get; set; }
@@ -24,6 +29,11 @@ namespace paymentManager.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<PasswordResetToken>()
+                .HasOne(prt => prt.User)
+                .WithMany() // Or WithMany(u => u.PasswordResetTokens) if you add a collection to AppUser
+                .HasForeignKey(prt => prt.UserId);
 
             // --- Consolidated Entity Configurations ---
             modelBuilder.Entity<Supplier>(entity =>
