@@ -16,6 +16,8 @@
         // Navigation properties for frontend - using your existing SupplierDTO
         public SupplierDTO Supplier { get; set; }
         public List<PaymentReceiptDTO> Receipts { get; set; } = new List<PaymentReceiptDTO>();
+        public decimal NormalTeaLeafWeight { get; internal set; }
+        public decimal GoldenTipTeaLeafWeight { get; internal set; }
     }
 
     public class PaymentReceiptDTO

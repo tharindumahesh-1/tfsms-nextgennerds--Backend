@@ -26,13 +26,9 @@ namespace paymentManager.Models
         public decimal TotalAmount { get; set; }
 
         // New fields to track usage
-        [Required]
-        [Column(TypeName = "decimal(18, 2)")]
-        public decimal UsedAmount { get; set; } = 0; // Amount already used in payments
+        
 
-        [Required]
-        [Column(TypeName = "decimal(18, 2)")]
-        public decimal BalanceAmount { get; set; } // Remaining amount (TotalAmount - UsedAmount)
+        
 
         [Required]
         [StringLength(7)] // Format: YYYY-MM

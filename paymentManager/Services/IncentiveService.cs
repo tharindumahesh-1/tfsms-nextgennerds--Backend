@@ -131,8 +131,6 @@ namespace paymentManager.Services
 
                 // Calculate total amount and set initial balance
                 incentive.TotalAmount = incentive.QualityBonus + incentive.LoyaltyBonus;
-                incentive.UsedAmount = 0; // Initially, no amount is used
-                incentive.BalanceAmount = incentive.TotalAmount; // Balance is initially the total amount
                 incentive.CreatedDate = DateTime.Now;
 
                 _context.Incentives.Add(incentive);
@@ -145,44 +143,7 @@ namespace paymentManager.Services
             }
         }
 
-        public async Task<Incentive> UpdateIncentiveAsync(Incentive incentive)
-        {
-            try
-            {
-                var existingIncentive = await _context.Incentives.FindAsync(incentive.IncentiveId);
-                if (existingIncentive == null)
-                {
-                    throw new ArgumentException($"Incentive with ID {incentive.IncentiveId} not found.");
-                }
-
-                // Update fields from the incoming incentive
-                existingIncentive.SupplierId = incentive.SupplierId;
-                existingIncentive.QualityBonus = incentive.QualityBonus;
-                existingIncentive.LoyaltyBonus = incentive.LoyaltyBonus;
-                existingIncentive.Month = incentive.Month;
-
-                // Recalculate TotalAmount based on updated bonuses
-                existingIncentive.TotalAmount = existingIncentive.QualityBonus + existingIncentive.LoyaltyBonus;
-
-                // Ensure UsedAmount doesn't exceed new TotalAmount
-                if (existingIncentive.UsedAmount > existingIncentive.TotalAmount)
-                {
-                    existingIncentive.UsedAmount = existingIncentive.TotalAmount;
-                }
-
-                // Recalculate BalanceAmount
-                existingIncentive.BalanceAmount = existingIncentive.TotalAmount - existingIncentive.UsedAmount;
-                if (existingIncentive.BalanceAmount < 0) existingIncentive.BalanceAmount = 0; // Ensure non-negative balance
-
-                _context.Entry(existingIncentive).State = EntityState.Modified;
-                await _context.SaveChangesAsync();
-                return existingIncentive;
-            }
-            catch (Exception ex)
-            {
-                throw new Exception($"Error updating incentive: {ex.Message}", ex);
-            }
-        }
+        
 
         public async Task<bool> DeleteIncentiveAsync(int id)
         {
@@ -222,16 +183,7 @@ namespace paymentManager.Services
         /// </summary>
         /// <param name="supplierId">The supplier ID</param>
         /// <returns>Available incentive amount for current month (TotalAmount - UsedAmount)</returns>
-        public async Task<decimal> GetCurrentIncentiveAmountForSupplier(int supplierId)
-        {
-            string currentMonth = DateTime.Now.ToString("yyyy-MM");
-            var incentive = await _context.Incentives
-                .Where(i => i.SupplierId == supplierId && i.Month == currentMonth)
-                .FirstOrDefaultAsync();
-
-            return incentive?.BalanceAmount ?? 0; // Return the remaining balance
-        }
-
+       
         /// <summary>
         /// Gets the latest incentive record for a supplier (most recent month)
         /// </summary>
@@ -252,42 +204,6 @@ namespace paymentManager.Services
         /// <param name="supplierId">The supplier ID</param>
         /// <param name="usedAmount">Amount of incentive used in payment</param>
         /// <returns>Success status</returns>
-        public async Task<bool> UpdateIncentiveUsage(int supplierId, decimal usedAmount)
-        {
-            try
-            {
-                string currentMonth = DateTime.Now.ToString("yyyy-MM");
-                var incentive = await _context.Incentives
-                    .Where(i => i.SupplierId == supplierId && i.Month == currentMonth)
-                    .FirstOrDefaultAsync();
-
-                if (incentive != null && usedAmount > 0)
-                {
-                    // Ensure usedAmount does not exceed available balance
-                    decimal actualUsed = Math.Min(usedAmount, incentive.BalanceAmount);
-
-                    incentive.UsedAmount += actualUsed;
-                    incentive.BalanceAmount -= actualUsed;
-
-                    // Ensure balance doesn't go negative
-                    if (incentive.BalanceAmount < 0)
-                    {
-                        incentive.BalanceAmount = 0;
-                    }
-
-                    _context.Entry(incentive).State = EntityState.Modified;
-                    await _context.SaveChangesAsync();
-                    return true;
-                }
-
-                return false;
-            }
-            catch (Exception ex)
-            {
-                // Log the exception for debugging
-                Console.WriteLine($"Error updating incentive usage: {ex.Message}");
-                return false;
-            }
-        }
+       
     }
 }

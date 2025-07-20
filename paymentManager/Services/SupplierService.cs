@@ -39,16 +39,14 @@ namespace paymentManager.Services
 
             return await _context.Suppliers
                 .Where(s => s.IsActive &&
-                       (s.Name.Contains(term) ||
-                        s.Contact.Contains(term) ||
-                        s.Area.Contains(term)))
+                       (s.Name.Contains(term) 
+                       ))
                 .OrderBy(s => s.Name)
                 .ToListAsync();
         }
 
         public async Task<Supplier> CreateSupplierAsync(Supplier supplier)
         {
-            supplier.JoinDate = DateTime.Now;
             supplier.IsActive = true;
 
             _context.Suppliers.Add(supplier);
@@ -85,9 +83,6 @@ namespace paymentManager.Services
             {
                 SupplierId = supplier.SupplierId,
                 Name = supplier.Name,
-                Contact = supplier.Contact,
-                Area = supplier.Area,
-                JoinDate = supplier.JoinDate,
                 IsActive = supplier.IsActive
             };
         }
@@ -100,9 +95,6 @@ namespace paymentManager.Services
             {
                 SupplierId = s.SupplierId,
                 Name = s.Name,
-                Contact = s.Contact,
-                Area = s.Area,
-                JoinDate = s.JoinDate,
                 IsActive = s.IsActive
             }).ToList();
         }

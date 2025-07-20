@@ -15,7 +15,7 @@ namespace paymentManager.Models
 
         [Required]
         [Column(TypeName = "decimal(18,2)")]
-        public decimal NormalTeaLeafWeight  { get; set; }
+        public decimal NormalTeaLeafWeight { get; set; }
 
         [Required]
         [Column(TypeName = "decimal(18,2)")]
@@ -28,10 +28,6 @@ namespace paymentManager.Models
         [Required]
         [Column(TypeName = "decimal(18,2)")]
         public decimal GrossAmount { get; set; }
-
-        [Required]
-        [Column(TypeName = "decimal(18,2)")]
-        public decimal BankAccount { get; set; }
 
         [Column(TypeName = "decimal(18,2)")]
         public decimal IncentiveAddition { get; set; } = 0;

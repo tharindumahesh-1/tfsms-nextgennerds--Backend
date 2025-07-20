@@ -18,21 +18,10 @@ namespace paymentManager.Models
         public string BankAccount { get; set; }
 
         [StringLength(20)]
-        public string Contact { get; set; }
-
-        [StringLength(50)]
-        public string Area { get; set; }
-
-        public DateTime JoinDate { get; set; } = DateTime.Now;
-
+        
         public bool IsActive { get; set; } = true;
 
-        public DateTime CreatedDate { get; set; } = DateTime.Now;
-
-        [StringLength(100)]
-        public string CreatedBy { get; set; } = "System";
-
-        // Navigation properties
+        
         public virtual ICollection<Payment> Payments { get; set; }
         public virtual ICollection<GreenLeafData> GreenLeafData { get; set; }
         public virtual ICollection<Incentive> Incentives { get; set; }
