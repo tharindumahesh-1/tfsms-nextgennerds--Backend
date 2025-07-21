@@ -34,9 +34,13 @@ namespace paymentManager.Models
         [StringLength(7)] // Format: YYYY-MM
         public string Month { get; set; }
 
+        public bool IsUsed { get; set; } = false; // Default to false
+
+
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
         // Navigation property
         public virtual Supplier Supplier { get; set; }
+        
     }
 }

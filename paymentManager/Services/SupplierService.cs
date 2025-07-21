@@ -1,7 +1,10 @@
-﻿using paymentManager.Data;
+﻿using Microsoft.EntityFrameworkCore;
+using paymentManager.Data;
 using paymentManager.DTOs;
 using paymentManager.Models;
-using Microsoft.EntityFrameworkCore;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace paymentManager.Services
 {
@@ -14,94 +17,98 @@ namespace paymentManager.Services
             _context = context;
         }
 
-        public async Task<IEnumerable<Supplier>> GetAllSuppliersAsync()
+        public async Task<IEnumerable<SupplierDTO>> GetAllSuppliersAsync()
         {
-            return await _context.Suppliers.ToListAsync();
+            return await _context.Suppliers
+                .OrderBy(s => s.Name)
+                .Select(s => MapToDTO(s))
+                .ToListAsync();
         }
 
-        public async Task<IEnumerable<Supplier>> GetActiveSuppliersAsync()
+        public async Task<IEnumerable<SupplierDTO>> GetActiveSuppliersAsync()
         {
             return await _context.Suppliers
                 .Where(s => s.IsActive)
                 .OrderBy(s => s.Name)
+                .Select(s => MapToDTO(s))
                 .ToListAsync();
         }
 
-        public async Task<Supplier> GetSupplierByIdAsync(int id)
+        public async Task<SupplierDTO> GetSupplierByIdAsync(int id)
         {
-            return await _context.Suppliers.FindAsync(id);
+            var supplier = await _context.Suppliers.FindAsync(id);
+            return supplier == null ? null : MapToDTO(supplier);
         }
 
-        public async Task<IEnumerable<Supplier>> SearchSuppliersAsync(string term)
+        public async Task<IEnumerable<SupplierDTO>> SearchSuppliersAsync(string term)
         {
             if (string.IsNullOrEmpty(term))
+            {
                 return await GetActiveSuppliersAsync();
+            }
 
             return await _context.Suppliers
-                .Where(s => s.IsActive &&
-                       (s.Name.Contains(term) 
-                       ))
+                .Where(s => s.IsActive && s.Name.Contains(term))
                 .OrderBy(s => s.Name)
+                .Select(s => MapToDTO(s))
                 .ToListAsync();
         }
 
-        public async Task<Supplier> CreateSupplierAsync(Supplier supplier)
+        public async Task<SupplierDTO> CreateSupplierAsync(SupplierDTO supplierDto)
         {
-            supplier.IsActive = true;
+            var supplier = new Supplier
+            {
+                Name = supplierDto.Name,
+                BankAccount = supplierDto.BankAccount,
+                IsActive = true // New suppliers are active by default
+            };
 
             _context.Suppliers.Add(supplier);
             await _context.SaveChangesAsync();
-            return supplier;
+
+            return MapToDTO(supplier);
         }
 
-        public async Task<Supplier> UpdateSupplierAsync(Supplier supplier)
+        public async Task<SupplierDTO> UpdateSupplierAsync(int id, SupplierDTO supplierDto)
         {
-            _context.Entry(supplier).State = EntityState.Modified;
+            var supplier = await _context.Suppliers.FindAsync(id);
+            if (supplier == null)
+            {
+                return null; // Or throw KeyNotFoundException
+            }
+
+            supplier.Name = supplierDto.Name;
+            supplier.BankAccount = supplierDto.BankAccount;
+            supplier.IsActive = supplierDto.IsActive;
+
             await _context.SaveChangesAsync();
-            return supplier;
+            return MapToDTO(supplier);
         }
 
         public async Task<bool> DeleteSupplierAsync(int id)
         {
             var supplier = await _context.Suppliers.FindAsync(id);
             if (supplier == null)
+            {
                 return false;
+            }
 
-            // Soft delete - just mark as inactive
+            // Soft delete
             supplier.IsActive = false;
             await _context.SaveChangesAsync();
             return true;
         }
 
-        public async Task<SupplierDTO> GetSupplierDTOByIdAsync(int id)
+        // Private helper method for consistent mapping
+        private static SupplierDTO MapToDTO(Supplier supplier)
         {
-            var supplier = await _context.Suppliers.FindAsync(id);
-            if (supplier == null)
-                return null;
-
             return new SupplierDTO
             {
                 SupplierId = supplier.SupplierId,
                 Name = supplier.Name,
+                BankAccount = supplier.BankAccount,
                 IsActive = supplier.IsActive
             };
-        }
-
-        // Additional helper methods for payment system
-        public async Task<IEnumerable<SupplierDTO>> GetActiveSupplierDTOsAsync()
-        {
-            var suppliers = await GetActiveSuppliersAsync();
-            return suppliers.Select(s => new SupplierDTO
-            {
-                SupplierId = s.SupplierId,
-                Name = s.Name,
-                IsActive = s.IsActive
-            }).ToList();
-        }
-
-        public async Task<bool> SupplierExistsAsync(int id)
-        {
-            return await _context.Suppliers.AnyAsync(s => s.SupplierId == id && s.IsActive);
         }
     }
 }
