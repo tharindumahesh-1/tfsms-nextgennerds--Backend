@@ -15,10 +15,13 @@ using paymentManager.Extentions;
 using paymentManager.Models;
 using paymentManager.Services;
 using System.Text.Json.Serialization;
-   // For IEmailService, etc.
+using OfficeOpenXml;
+// For IEmailService, etc.
 
 // --- 1. CONFIGURE THE BUILDER ---
 var builder = WebApplication.CreateBuilder(args);
+ExcelPackage.LicenseContext = LicenseContext.NonCommercial;
+
 
 // --- Logging Configuration (from file 1) ---
 builder.Logging.ClearProviders();

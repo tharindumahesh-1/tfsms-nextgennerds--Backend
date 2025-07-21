@@ -8,6 +8,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Text;
 using OfficeOpenXml;
+using OfficeOpenXml.Style; // <-- ADD THIS LINE
+
 //using OfficeOpenXml; // For Excel export - you may need to install EPPlus NuGet package
 
 namespace paymentManager.Services
