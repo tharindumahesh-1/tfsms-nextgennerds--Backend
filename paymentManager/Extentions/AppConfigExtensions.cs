@@ -13,6 +13,7 @@ namespace paymentManager.Extentions
             options.WithOrigins("http://localhost:4200")
             .AllowAnyMethod()
             .AllowAnyHeader());
+            
             return app;
         }
 

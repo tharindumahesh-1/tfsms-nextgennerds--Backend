@@ -8,6 +8,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Collections.Generic;
 using paymentManager.Models;
+using paymentManager.Services;
 
 namespace paymentManager.Controllers
 {
@@ -41,6 +42,7 @@ namespace paymentManager.Controllers
         private static async Task<IResult> CreateUser(
             UserManager<AppUser> userManager,
             RoleManager<IdentityRole> roleManager,
+
             [FromBody] UserRegistrationModel userRegistrationModel)
         {
             AppUser user = new AppUser()
@@ -79,26 +81,65 @@ namespace paymentManager.Controllers
             }
         }
 
+
         [AllowAnonymous]
         private static async Task<IResult> Signin(
-            UserManager<AppUser> userManager,
-            [FromBody] LoginModel loginModel,
-            IOptions<AppSettings> appSettings)
+           UserManager<AppUser> userManager,
+           [FromBody] LoginModel loginModel,
+           IOptions<AppSettings> appSettings,
+           IPasswordResetTokenService tokenService)
         {
-            var user = await userManager.FindByEmailAsync(loginModel.Email);
-
-            if (user != null && await userManager.CheckPasswordAsync(user, loginModel.password))
+            try
             {
-                // CORRECT: Get roles from Identity's role store
+                Console.WriteLine($"🔍 Login attempt for: {loginModel.Email}");
+
+                var user = await userManager.FindByEmailAsync(loginModel.Email);
+                if (user == null)
+                {
+                    Console.WriteLine($"❌ User not found: {loginModel.Email}");
+                    return Results.BadRequest(new { message = "Username or password is incorrect." });
+                }
+
+                Console.WriteLine($"✅ User found: {user.Email}");
+
+                // ✅ Check password
+                var passwordValid = await userManager.CheckPasswordAsync(user, loginModel.password);
+                Console.WriteLine($"🔐 Password check result: {passwordValid}");
+
+                if (!passwordValid)
+                {
+                    Console.WriteLine($"❌ Invalid password for user: {loginModel.Email}");
+                    return Results.BadRequest(new { message = "Username or password is incorrect." });
+                }
+
+                if (loginModel.password == "admin@123" || loginModel.password == "tfsms@123")
+                {
+                    Console.WriteLine($"🔑 Temporary password detected for {loginModel.Email}. Forcing password change.");
+
+                    // Generate a one-time token for the password reset page.
+                    var oneTimeToken = await tokenService.GenerateOneTimeToken(user.Id);
+
+                    // Return the special response that the frontend is expecting.
+                    return Results.Ok(new
+                    {
+                        forcePasswordChange = true,
+                        token = oneTimeToken
+                    });
+                }
+
+                // ✅ Get user roles
                 var roles = await userManager.GetRolesAsync(user);
+                Console.WriteLine($"👤 User roles: {string.Join(", ", roles)}");
 
                 var signInKey = new SymmetricSecurityKey(
-                                Encoding.UTF8.GetBytes(appSettings.Value.JWTSecret)
-                                );
+                    Encoding.UTF8.GetBytes(appSettings.Value.JWTSecret));
 
                 var claims = new List<Claim>
                 {
-                    new Claim("userID",user.Id.ToString()),
+                    new Claim("userID", user.Id.ToString()),
+                    new Claim(ClaimTypes.Email, user.Email!),
+                    new Claim("firstName", user.firstName ?? ""),
+                    new Claim("lastName", user.lastName ?? ""),
                 };
 
                 foreach (var role in roles)
@@ -109,23 +150,34 @@ namespace paymentManager.Controllers
                 var tokenDescriptor = new SecurityTokenDescriptor
                 {
                     Subject = new ClaimsIdentity(claims),
-                    Expires = DateTime.UtcNow.AddMinutes(60),
-                    SigningCredentials = new SigningCredentials(
-                        signInKey,
-                        SecurityAlgorithms.HmacSha256Signature
-                        )
+                    Expires = DateTime.UtcNow.AddMinutes(30),
+                    SigningCredentials = new SigningCredentials(signInKey, SecurityAlgorithms.HmacSha256Signature)
                 };
 
                 var tokenHandler = new JwtSecurityTokenHandler();
                 var securityToken = tokenHandler.CreateToken(tokenDescriptor);
                 var token = tokenHandler.WriteToken(securityToken);
 
-                return Results.Ok(new { token });
+                Console.WriteLine($"✅ Login successful for: {loginModel.Email}");
+
+                return Results.Ok(new
+                {
+                    token,
+                    // ✅ Add these if you want to implement password reset flow
+                    // mustChangePassword = user.MustChangePassword,
+                    // isFirstLogin = user.IsFirstLogin,
+                    role = roles.FirstOrDefault() ?? "public-user"
+                });
             }
-            else
+            catch (Exception ex)
             {
-                return Results.BadRequest(new { message = "Username or password is incorrect." });
+                Console.WriteLine($"❌ Login error: {ex.Message}");
+                Console.WriteLine($"❌ Stack trace: {ex.StackTrace}");
+                return Results.Problem("An error occurred during login.");
             }
         }
     }
 }
+
+   
+

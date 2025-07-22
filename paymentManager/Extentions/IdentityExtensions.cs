@@ -13,7 +13,7 @@ namespace paymentManager.Extentions
         public static IServiceCollection AddIdentityHandlersAndStores(this IServiceCollection services)
         {
             services.AddIdentityApiEndpoints<AppUser>()
-                    .AddRoles<IdentityRole>() // This line enables role management
+                    .AddRoles<IdentityRole>()
                     .AddEntityFrameworkStores<ApplicationDbContext>();
             return services;
         }
@@ -22,10 +22,20 @@ namespace paymentManager.Extentions
         {
             services.Configure<IdentityOptions>(options =>
             {
+                // ✅ IMPORTANT: Relax password requirements for default passwords
                 options.Password.RequireDigit = false;
                 options.Password.RequireUppercase = false;
                 options.Password.RequireLowercase = false;
+                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredLength = 6; // Minimum length
+                options.Password.RequiredUniqueChars = 1;
+
                 options.User.RequireUniqueEmail = true;
+
+                // ✅ Disable lockout for now (you can enable later)
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.AllowedForNewUsers = false;
             });
             return services;
         }
@@ -59,6 +69,7 @@ namespace paymentManager.Extentions
                   .RequireAuthenticatedUser()
                   .Build();
             });
+
             return services;
         }
 

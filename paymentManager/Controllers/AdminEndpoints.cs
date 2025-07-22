@@ -48,61 +48,93 @@ namespace paymentManager.Controllers
         private static async Task<IResult> CreateUserByAdmin(
             UserManager<AppUser> userManager,
             RoleManager<IdentityRole> roleManager,
-            [FromBody] AdminUserCreateModel model,
-            IPasswordResetTokenService tokenService,
-            IEmailService emailService,
-            HttpContext httpContext)
+            [FromBody] AdminUserCreateModel model)
         {
-            // 1. Check if user already exists
-            var existingUser = await userManager.FindByEmailAsync(model.Email);
-            if (existingUser != null)
+            try
             {
-                return Results.Conflict(new { message = "User with this email already exists." });
+                // 1. Check if user already exists
+                var existingUser = await userManager.FindByEmailAsync(model.Email);
+                if (existingUser != null)
+                {
+                    return Results.Conflict(new { message = "User with this email already exists." });
+                }
+
+                // 2. Create user with default password "tfsms@123"
+                var user = new AppUser
+                {
+                    UserName = model.Email,
+                    Email = model.Email,
+                    firstName = model.FirstName,
+                    lastName = model.LastName,
+                    MobileNo = model.MobileNo,
+                    EmailConfirmed = true,
+                    // ✅ Add these if you have them in your AppUser model
+                    // MustChangePassword = true,
+                    // IsFirstLogin = true
+                };
+
+                // ✅ IMPORTANT: Create user with the default password
+                var result = await userManager.CreateAsync(user, "tfsms@123");
+                if (!result.Succeeded)
+                {
+                    var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                    Console.WriteLine($"❌ User creation failed: {errors}");
+                    return Results.BadRequest(new { message = "User creation failed", errors = result.Errors });
+                }
+
+                Console.WriteLine($"✅ User created successfully: {model.Email}");
+
+                // 3. Create role if it doesn't exist
+                if (!await roleManager.RoleExistsAsync(model.Role))
+                {
+                    var roleCreateResult = await roleManager.CreateAsync(new IdentityRole(model.Role));
+                    if (!roleCreateResult.Succeeded)
+                    {
+                        Console.WriteLine($"❌ Role creation failed: {model.Role}");
+                    }
+                    else
+                    {
+                        Console.WriteLine($"✅ Role created: {model.Role}");
+                    }
+                }
+
+                // 4. Assign role to user
+                var roleResult = await userManager.AddToRoleAsync(user, model.Role);
+                if (!roleResult.Succeeded)
+                {
+                    Console.WriteLine($"❌ Role assignment failed for user: {model.Email}");
+                    // Don't delete user, just return error about role assignment
+                    return Results.BadRequest(new { message = "User created but role assignment failed", errors = roleResult.Errors });
+                }
+
+                Console.WriteLine($"✅ Role assigned successfully: {model.Role} to {model.Email}");
+
+                // 5. Verify the user was created correctly
+                var createdUser = await userManager.FindByEmailAsync(model.Email);
+                if (createdUser != null)
+                {
+                    var userRoles = await userManager.GetRolesAsync(createdUser);
+                    Console.WriteLine($"✅ User verification - Email: {createdUser.Email}, Roles: {string.Join(", ", userRoles)}");
+
+                    // Test password
+                    var passwordCheck = await userManager.CheckPasswordAsync(createdUser, "tfsms@123");
+                    Console.WriteLine($"✅ Password verification: {passwordCheck}");
+                }
+
+                return Results.Ok(new
+                {
+                    message = "User created successfully with default password 'tfsms@123'",
+                    email = model.Email,
+                    defaultPassword = "tfsms@123",
+                    role = model.Role
+                });
             }
-
-            // 2. Create user without password
-            var user = new AppUser
+            catch (Exception ex)
             {
-                UserName = model.Email,
-                Email = model.Email,
-                firstName = model.FirstName,
-                lastName = model.LastName,
-                MobileNo = model.MobileNo,
-                EmailConfirmed = true // Assume confirmed since admin is creating
-            };
-
-            var result = await userManager.CreateAsync(user);
-            if (!result.Succeeded)
-            {
-                return Results.BadRequest(result.Errors);
+                Console.WriteLine($"❌ Exception in CreateUserByAdmin: {ex.Message}");
+                Console.WriteLine($"❌ Stack trace: {ex.StackTrace}");
+                return Results.Problem($"An error occurred while creating the user: {ex.Message}");
             }
-
-            // 3. Assign role using Identity's RoleManager
-            if (!await roleManager.RoleExistsAsync(model.Role))
-            {
-                await roleManager.CreateAsync(new IdentityRole(model.Role));
-            }
-            var roleResult = await userManager.AddToRoleAsync(user, model.Role);
-            if (!roleResult.Succeeded)
-            {
-                await userManager.DeleteAsync(user);
-                return Results.BadRequest(roleResult.Errors);
-            }
-
-            // 4. Generate one-time token
-            var token = await tokenService.GenerateOneTimeToken(user.Id);
-            if (string.IsNullOrEmpty(token))
-            {
-                await userManager.DeleteAsync(user);
-                return Results.Problem("Failed to generate password reset token.");
-            }
-
-            // 5. Send email with set-password link
-            var setPasswordLink = $"{httpContext.Request.Scheme}://{httpContext.Request.Host}/set-password?token={token}";
-            await emailService.SendSetPasswordEmail(model.Email, setPasswordLink);
-            Console.WriteLine($"DEBUG: Send set password link to {model.Email}: {setPasswordLink}");
-
-            return Results.Ok(new { message = "User created and set-password link sent.", setPasswordLink });
         }
 
         // Admin updates user details and role

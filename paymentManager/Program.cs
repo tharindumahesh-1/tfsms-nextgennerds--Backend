@@ -71,6 +71,21 @@ builder.Services.AddEndpointsApiExplorer(); // Still useful for base API explora
 // --- 2. BUILD THE APPLICATION ---
 var app = builder.Build();
 
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    try
+    {
+        // Call your seeder method
+        await paymentManager.Data.DbSeeder.SeedRolesAndAdminAsync(services);
+    }
+    catch (Exception ex)
+    {
+        var logger = services.GetRequiredService<ILogger<Program>>();
+        logger.LogError(ex, "An error occurred while seeding the database.");
+    }
+}
+
 // --- 3. CONFIGURE THE HTTP REQUEST PIPELINE ---
 
 // Configure Development-specific middleware
