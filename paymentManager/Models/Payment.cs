@@ -49,6 +49,11 @@ namespace paymentManager.Models
         public DateTime CreatedDate { get; set; } = DateTime.Now;
 
         // Navigation properties
+
+
+        [Required]
+        [StringLength(20)]
+        public string Status { get; set; } = "Pending";
         [ForeignKey("SupplierId")]
         public virtual Supplier Supplier { get; set; }
 

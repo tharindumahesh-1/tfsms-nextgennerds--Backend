@@ -64,6 +64,25 @@ namespace paymentManager.Controllers
             }
         }
 
+
+
+        // [NEW ENDPOINT] for the main payment management page
+        [HttpGet("pending")]
+        public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetPendingPayments()
+        {
+            try
+            {
+                var payments = await _paymentService.GetPendingPaymentsAsync();
+                var paymentDTOs = payments.Select(p => MapToPaymentDTO(p)).ToList();
+                return Ok(paymentDTOs);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching pending payments.");
+                return StatusCode(500, new { message = $"Internal server error: {ex.Message}" });
+            }
+        }
+
         // GET: api/payments/supplier/5
         [HttpGet("supplier/{supplierId}")]
         public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetPaymentsBySupplier(int supplierId)

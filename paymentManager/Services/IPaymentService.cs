@@ -42,6 +42,7 @@ namespace paymentManager.Services
     public interface IPaymentService
     {
         Task<IEnumerable<Payment>> GetPaymentsAsync();
+        Task<IEnumerable<Payment>> GetPendingPaymentsAsync();
         Task<Payment> GetPaymentByIdAsync(int id);
         Task<IEnumerable<Payment>> GetPaymentsBySupplierAsync(int supplierId);
         Task<IEnumerable<Payment>> GetPaymentsByMethodAsync(string method);
