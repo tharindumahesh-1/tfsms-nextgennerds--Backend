@@ -129,22 +129,32 @@ namespace paymentManager.Controllers
             var user = await userManager.GetUserAsync(claimsPrincipal);
             if (user == null)
             {
-                // This should not happen if the request is authorized
+                // This should not happen if the request is authorized, but it's a good safeguard.
                 return Results.Unauthorized();
             }
 
             // Use Identity's built-in, secure method to change the password.
-            // It automatically checks if the CurrentPassword is correct.
+            // It automatically checks if the CurrentPassword is correct before proceeding.
             var changePasswordResult = await userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
 
             if (!changePasswordResult.Succeeded)
             {
                 // If it fails (e.g., wrong current password, new password too weak), return the errors.
-                return Results.BadRequest(changePasswordResult.Errors);
+                // The frontend will be able to display these specific errors.
+                return Results.BadRequest(new
+                {
+                    message = "Failed to change password.",
+                    errors = changePasswordResult.Errors
+                });
             }
 
             return Results.Ok(new { message = "Password changed successfully." });
         }
-    
-}
+
+
+       
+    }
+
+
+
 }

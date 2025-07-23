@@ -12,8 +12,10 @@ namespace paymentManager.Extentions
             app.UseCors(options =>
             options.WithOrigins("http://localhost:4200")
             .AllowAnyMethod()
-            .AllowAnyHeader());
-            
+            .AllowAnyHeader()
+             .AllowAnyOrigin());
+
+
             return app;
         }
 

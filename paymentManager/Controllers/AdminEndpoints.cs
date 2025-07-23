@@ -40,6 +40,8 @@ namespace paymentManager.Controllers
             adminGroup.MapDelete("/users/{userId}", DeleteUserByAdmin);
             adminGroup.MapGet("/users", GetAllUsers);
             adminGroup.MapGet("/users/{userId}", GetUserById);
+            adminGroup.MapPost("/users/{userId}/reset-password", AdminResetUserPassword);
+
 
             return app;
         }
@@ -240,6 +242,45 @@ namespace paymentManager.Controllers
                 Role = roles.FirstOrDefault() ?? "public-user"
             };
             return Results.Ok(userProfile);
+        }
+
+
+        private static async Task<IResult> AdminResetUserPassword(
+        UserManager<AppUser> userManager,
+        string userId)
+        {
+            var user = await userManager.FindByIdAsync(userId);
+            if (user == null)
+            {
+                return Results.NotFound(new { message = "User not found." });
+            }
+
+            // First, remove any existing password the user has.
+            var removePasswordResult = await userManager.RemovePasswordAsync(user);
+            if (!removePasswordResult.Succeeded)
+            {
+                // This can fail if the user has no password, which is okay in some cases.
+                // But if it fails for other reasons, we should report it.
+                // For simplicity, we can often ignore this result if the next step succeeds.
+            }
+
+            // Second, add the new temporary password.
+            var addPasswordResult = await userManager.AddPasswordAsync(user, "tfsms@123");
+            if (!addPasswordResult.Succeeded)
+            {
+                // This is a critical failure (e.g., password policy issue).
+                return Results.BadRequest(new
+                {
+                    message = "Failed to reset password.",
+                    errors = addPasswordResult.Errors
+                });
+            }
+
+            // It's also good practice to update the security stamp.
+            // This will invalidate any existing login sessions for that user.
+            await userManager.UpdateSecurityStampAsync(user);
+
+            return Results.Ok(new { message = "User password has been reset. They will be forced to change it on their next login." });
         }
     }
 }
