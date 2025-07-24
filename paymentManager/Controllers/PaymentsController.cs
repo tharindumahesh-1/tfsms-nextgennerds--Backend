@@ -435,7 +435,9 @@ namespace paymentManager.Controllers
                 PaymentDate = payment.PaymentDate,
                 CreatedBy = payment.CreatedBy ?? "System",
                 CreatedDate = payment.CreatedDate,
-                Supplier = payment.Supplier != null ? new SupplierDTO
+                Status = payment.Status,
+
+              Supplier = payment.Supplier != null ? new SupplierDTO
                 {
                     SupplierId = payment.Supplier.SupplierId,
                     Name = payment.Supplier.Name ?? "",

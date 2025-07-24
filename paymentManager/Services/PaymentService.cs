@@ -472,6 +472,7 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
 
         public async Task<byte[]> ExportPaymentsAsync(string format, DateTime? startDate, DateTime? endDate)
         {
+            // Step 1: Query for the pending payments within the optional date range.
             var query = _context.Payments
                 .Include(p => p.Supplier)
                 .Where(p => p.Status == "Pending");
@@ -483,12 +484,13 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
 
             var paymentsToFinalize = await query.ToListAsync();
 
+            // Step 2: If no payments are found, return a file with a message.
             if (!paymentsToFinalize.Any())
             {
                 return GenerateEmptyFile(format, "There were no pending payments to export in the selected range.");
             }
 
-            // Generate file content
+            // Step 3: Generate the file content (Your existing logic is correct).
             byte[] fileContents;
             if (format.ToLower() == "excel")
             {
@@ -499,53 +501,30 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
                 fileContents = GenerateCsvFile(paymentsToFinalize);
             }
 
-            // CRITICAL FIX: Update status with explicit change tracking
-            try
+            // Step 4: Update the status for each entity.
+            foreach (var payment in paymentsToFinalize)
             {
-                foreach (var payment in paymentsToFinalize)
+                payment.Status = "Completed";
+
+                // ✨ CRITICAL FIX: Explicitly tell EF Core that this entity has been modified.
+                // This ensures the UPDATE statement is generated and sent to the database.
+                _context.Entry(payment).State = EntityState.Modified;
+
+                var history = new PaymentHistory
                 {
-                    // Log the current status
-                    Console.WriteLine($"Payment {payment.PaymentId} current status: {payment.Status}");
-
-                    // Update status
-                    payment.Status = "Completed";
-
-                    // IMPORTANT: Mark the entity as modified
-                    _context.Entry(payment).Property(p => p.Status).IsModified = true;
-
-                    // Add history record
-                    var history = new PaymentHistory
-                    {
-                        PaymentId = payment.PaymentId,
-                        SupplierId = payment.SupplierId,
-                        Action = "Finalized",
-                        ActionDate = DateTime.Now,
-                        Details = "Payment was finalized via payment sheet export.",
-                    };
-                    _context.PaymentHistory.Add(history);
-                }
-
-                // Save changes
-                var changesCount = await _context.SaveChangesAsync();
-                Console.WriteLine($"Updated {changesCount} records in database");
-
-                // Verify the changes were saved
-                var updatedPayments = await _context.Payments
-                    .Where(p => paymentsToFinalize.Select(pt => pt.PaymentId).Contains(p.PaymentId))
-                    .Select(p => new { p.PaymentId, p.Status })
-                    .ToListAsync();
-
-                foreach (var updated in updatedPayments)
-                {
-                    Console.WriteLine($"Payment {updated.PaymentId} new status: {updated.Status}");
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Error updating payment statuses: {ex.Message}");
-                throw;
+                    PaymentId = payment.PaymentId,
+                    SupplierId = payment.SupplierId,
+                    Action = "Finalized",
+                    ActionDate = DateTime.UtcNow, // Use UTC for server time
+                    Details = $"Payment was finalized via payment sheet export."
+                };
+                _context.PaymentHistory.Add(history);
             }
 
+            // Step 5: Save all changes to the database.
+            await _context.SaveChangesAsync();
+
+            // Step 6: Return the generated file.
             return fileContents;
         }
 
