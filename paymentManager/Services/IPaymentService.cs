@@ -60,5 +60,8 @@ namespace paymentManager.Services
         Task<byte[]> ExportPaymentsAsync(string format, DateTime? startDate, DateTime? endDate);
         Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync(); // For all history records
         Task<IEnumerable<SupplierTotalPaymentDTO>> GetTotalPaymentsBySupplierAsync(); // For supplier totals (summary)
+
+        Task<IEnumerable<Payment>> GetFinalizedPaymentsAsync();
+        Task<Payment> ConfirmPaymentAsPaidAsync(int paymentId, string username);
     }
 }

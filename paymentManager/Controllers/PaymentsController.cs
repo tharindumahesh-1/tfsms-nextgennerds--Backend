@@ -419,6 +419,48 @@ namespace paymentManager.Controllers
             }
         }
 
+
+        [HttpGet("finalized")]
+        public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetFinalizedPayments()
+        {
+            try
+            {
+                _logger.LogInformation("Fetching all finalized payments.");
+                var payments = await _paymentService.GetFinalizedPaymentsAsync();
+                var paymentDTOs = payments.Select(p => MapToPaymentDTO(p)).ToList();
+                return Ok(paymentDTOs);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error fetching finalized payments.");
+                return StatusCode(500, new { message = "Internal server error" });
+            }
+        }
+
+        [HttpPost("{id}/confirm-paid")]
+        public async Task<IActionResult> ConfirmPaymentPaid(int id)
+        {
+            try
+            {
+                string username = User.Identity?.Name ?? "System";
+                _logger.LogInformation("Confirming payment {PaymentId} as paid by {Username}", id, username);
+
+                var payment = await _paymentService.ConfirmPaymentAsPaidAsync(id, username);
+
+                if (payment == null)
+                {
+                    return NotFound(new { message = "Payment not found or not in a 'Finalized' state." });
+                }
+
+                return Ok(new { message = "Payment successfully marked as paid." });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error confirming payment {PaymentId} as paid.", id);
+                return StatusCode(500, new { message = "Internal server error" });
+            }
+        }
+
         private PaymentDTO MapToPaymentDTO(Payment payment)
         {
             return new PaymentDTO

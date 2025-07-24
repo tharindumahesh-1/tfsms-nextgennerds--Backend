@@ -145,6 +145,13 @@ namespace paymentManager.Services
             if (existingPayment == null)
                 return null;
 
+            if (existingPayment.Status == "Completed")
+            {
+                // Throw an exception that the controller can catch.
+                throw new InvalidOperationException("Completed payments cannot be modified.");
+            }
+
+
             try
             {
                 // Update all fields manually to ensure proper calculation
@@ -193,6 +200,12 @@ namespace paymentManager.Services
             var payment = await _context.Payments.FindAsync(id);
             if (payment == null)
                 return false;
+
+            if (payment.Status == "Completed")
+            {
+                throw new InvalidOperationException("Completed payments cannot be deleted.");
+            }
+
 
             try
             {
@@ -300,6 +313,7 @@ namespace paymentManager.Services
             if (request.NormalTeaLeafWeight + request.GoldenTipTeaLeafWeight <= 0)
                 errors.Add("Total tea leaf weight must be greater than 0");
 
+            if (request.Rate <= 0)
             if (request.Rate <= 0)
                 errors.Add("Rate must be greater than 0");
 
@@ -587,6 +601,41 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
                 })
                 .OrderBy(s => s.SupplierName)
                 .ToListAsync();
+        }
+
+
+        public async Task<IEnumerable<Payment>> GetFinalizedPaymentsAsync()
+        {
+            return await _context.Payments
+                .Include(p => p.Supplier)
+                .Where(p => p.Status == "Finalized")
+                .OrderBy(p => p.PaymentDate)
+                .ToListAsync();
+        }
+
+        public async Task<Payment> ConfirmPaymentAsPaidAsync(int paymentId, string username)
+        {
+            var payment = await _context.Payments.FindAsync(paymentId);
+            if (payment == null || payment.Status != "Finalized")
+            {
+                // Can't confirm a payment that isn't in the "Finalized" state
+                return null;
+            }
+
+            payment.Status = "Paid"; // The final status
+
+            var history = new PaymentHistory
+            {
+                PaymentId = payment.PaymentId,
+                SupplierId = payment.SupplierId,
+                Action = "Paid", // The final confirmation action
+                ActionDate = DateTime.UtcNow,
+                Details = $"Payment confirmed as paid by user: {username}."
+            };
+            _context.PaymentHistory.Add(history);
+
+            await _context.SaveChangesAsync();
+            return payment;
         }
 
         Task<IEnumerable<object>> IPaymentService.GetPaymentHistoryAsync(int paymentId)
