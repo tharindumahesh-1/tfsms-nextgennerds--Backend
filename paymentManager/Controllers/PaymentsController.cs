@@ -25,6 +25,7 @@ namespace paymentManager.Controllers
 
         // GET: api/payments
         [HttpGet]
+            
         public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetPayments()
         {
             try

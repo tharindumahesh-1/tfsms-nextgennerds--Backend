@@ -53,7 +53,8 @@ namespace paymentManager.Models
 
         [Required]
         [StringLength(20)]
-        public string Status { get; set; } = "Pending";
+        public string Status { get; set; } = "Pending"; 
+
         [ForeignKey("SupplierId")]
         public virtual Supplier Supplier { get; set; }
 

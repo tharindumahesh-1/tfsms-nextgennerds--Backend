@@ -8,8 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Text;
 using OfficeOpenXml;
-using OfficeOpenXml.Style; // <-- ADD THIS LINE
-
+using OfficeOpenXml.Style; 
 //using OfficeOpenXml; // For Excel export - you may need to install EPPlus NuGet package
 
 namespace paymentManager.Services
@@ -107,6 +106,7 @@ namespace paymentManager.Services
 
                 payment.CreatedBy = username;
                 payment.CreatedDate = DateTime.Now;
+                payment.Status = "Pending";
 
                 // Calculate gross amount from both weights
                 var totalWeight = payment.NormalTeaLeafWeight + payment.GoldenTipTeaLeafWeight;
@@ -155,6 +155,10 @@ namespace paymentManager.Services
                 existingPayment.IncentiveAddition = payment.IncentiveAddition;
                 existingPayment.PaymentMethod = payment.PaymentMethod;
                 existingPayment.PaymentDate = payment.PaymentDate;
+                if (!string.IsNullOrEmpty(payment.Status))
+                {
+                    existingPayment.Status = payment.Status;
+                }
 
                 // Recalculate amounts
                 var totalWeight = existingPayment.NormalTeaLeafWeight + existingPayment.GoldenTipTeaLeafWeight;
@@ -464,6 +468,8 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
         //    return null;
         //}
 
+        // In Services/PaymentService.cs
+
         public async Task<byte[]> ExportPaymentsAsync(string format, DateTime? startDate, DateTime? endDate)
         {
             var query = _context.Payments
@@ -477,14 +483,13 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
 
             var paymentsToFinalize = await query.ToListAsync();
 
-            byte[] fileContents;
             if (!paymentsToFinalize.Any())
             {
-                // Generate an empty file if no pending payments are found
-                return GenerateEmptyFile(format, "There were no pending payments to export.");
+                return GenerateEmptyFile(format, "There were no pending payments to export in the selected range.");
             }
 
-            // Generate the file content using the list of pending payments
+            // Generate file content
+            byte[] fileContents;
             if (format.ToLower() == "excel")
             {
                 fileContents = GenerateExcelFile(paymentsToFinalize, "Payments");
@@ -494,28 +499,56 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
                 fileContents = GenerateCsvFile(paymentsToFinalize);
             }
 
-            // After successfully generating the file, update the status of the payments.
-            string finalizerUsername = "SystemExport"; // This could be a passed-in username
-
-            foreach (var payment in paymentsToFinalize)
+            // CRITICAL FIX: Update status with explicit change tracking
+            try
             {
-                payment.Status = "Completed";
-
-                var history = new PaymentHistory
+                foreach (var payment in paymentsToFinalize)
                 {
-                    PaymentId = payment.PaymentId,
-                    SupplierId = payment.SupplierId,
-                    Action = "Finalized",
-                    ActionDate = DateTime.Now,
-                    Details = $"Payment was finalized and included in a payment sheet."
-                };
-                _context.PaymentHistory.Add(history);
-            }
+                    // Log the current status
+                    Console.WriteLine($"Payment {payment.PaymentId} current status: {payment.Status}");
 
-            await _context.SaveChangesAsync();
+                    // Update status
+                    payment.Status = "Completed";
+
+                    // IMPORTANT: Mark the entity as modified
+                    _context.Entry(payment).Property(p => p.Status).IsModified = true;
+
+                    // Add history record
+                    var history = new PaymentHistory
+                    {
+                        PaymentId = payment.PaymentId,
+                        SupplierId = payment.SupplierId,
+                        Action = "Finalized",
+                        ActionDate = DateTime.Now,
+                        Details = "Payment was finalized via payment sheet export.",
+                    };
+                    _context.PaymentHistory.Add(history);
+                }
+
+                // Save changes
+                var changesCount = await _context.SaveChangesAsync();
+                Console.WriteLine($"Updated {changesCount} records in database");
+
+                // Verify the changes were saved
+                var updatedPayments = await _context.Payments
+                    .Where(p => paymentsToFinalize.Select(pt => pt.PaymentId).Contains(p.PaymentId))
+                    .Select(p => new { p.PaymentId, p.Status })
+                    .ToListAsync();
+
+                foreach (var updated in updatedPayments)
+                {
+                    Console.WriteLine($"Payment {updated.PaymentId} new status: {updated.Status}");
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error updating payment statuses: {ex.Message}");
+                throw;
+            }
 
             return fileContents;
         }
+
 
         private byte[] GenerateCsvFile(List<Payment> payments)
         {
