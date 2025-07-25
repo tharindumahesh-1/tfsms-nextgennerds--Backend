@@ -136,10 +136,12 @@ namespace paymentManager.Controllers
 
                 var claims = new List<Claim>
                 {
+                    
                     new Claim("userID", user.Id.ToString()),
                     new Claim(ClaimTypes.Email, user.Email!),
                     new Claim("firstName", user.firstName ?? ""),
                     new Claim("lastName", user.lastName ?? ""),
+                    new Claim(ClaimTypes.NameIdentifier, user.Id.ToString()),
                 };
 
                 foreach (var role in roles)

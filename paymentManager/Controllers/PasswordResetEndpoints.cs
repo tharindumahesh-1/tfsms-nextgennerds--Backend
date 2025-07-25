@@ -16,7 +16,7 @@ namespace paymentManager.Controllers
     {
         public static IEndpointRouteBuilder MapPasswordResetEndpoints(this IEndpointRouteBuilder app)
         {
-            app.MapPost("/set-password", SetNewPassword);
+            app.MapPost("   ", SetNewPassword);
             return app;
         }
 
