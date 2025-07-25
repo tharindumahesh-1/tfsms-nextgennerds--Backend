@@ -61,7 +61,7 @@ namespace paymentManager.Services
         Task<IEnumerable<PaymentHistory>> GetPaymentHistoryAsync(); // For all history records
         Task<IEnumerable<SupplierTotalPaymentDTO>> GetTotalPaymentsBySupplierAsync(); // For supplier totals (summary)
 
-        Task<IEnumerable<Payment>> GetFinalizedPaymentsAsync();
+        Task<IEnumerable<Payment>> GetCompletedPaymentsAsync();
         Task<Payment> ConfirmPaymentAsPaidAsync(int paymentId, string username);
     }
 }

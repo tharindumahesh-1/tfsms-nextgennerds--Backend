@@ -528,9 +528,9 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
                 {
                     PaymentId = payment.PaymentId,
                     SupplierId = payment.SupplierId,
-                    Action = "Finalized",
+                    Action = "Completed",
                     ActionDate = DateTime.UtcNow, // Use UTC for server time
-                    Details = $"Payment was finalized via payment sheet export."
+                    Details = $"Payment was completed via payment sheet export."
                 };
                 _context.PaymentHistory.Add(history);
             }
@@ -604,11 +604,11 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
         }
 
 
-        public async Task<IEnumerable<Payment>> GetFinalizedPaymentsAsync()
+        public async Task<IEnumerable<Payment>> GetCompletedPaymentsAsync()
         {
             return await _context.Payments
                 .Include(p => p.Supplier)
-                .Where(p => p.Status == "Finalized")
+                .Where(p => p.Status == "Completed")
                 .OrderBy(p => p.PaymentDate)
                 .ToListAsync();
         }
@@ -616,9 +616,9 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
         public async Task<Payment> ConfirmPaymentAsPaidAsync(int paymentId, string username)
         {
             var payment = await _context.Payments.FindAsync(paymentId);
-            if (payment == null || payment.Status != "Finalized")
+            if (payment == null || payment.Status != "Completed")
             {
-                // Can't confirm a payment that isn't in the "Finalized" state
+                // Can't confirm a payment that isn't in the "completed" state
                 return null;
             }
 

@@ -386,21 +386,7 @@ namespace paymentManager.Controllers
         }
 
         // GET: api/payments/supplier-totals
-        [HttpGet("supplier-totals")]
-        public async Task<ActionResult<IEnumerable<SupplierTotalPaymentDTO>>> GetSupplierTotalPayments()
-        {
-            try
-            {
-                _logger.LogInformation("Fetching total payments by supplier (summary).");
-                var supplierTotals = await _paymentService.GetTotalPaymentsBySupplierAsync();
-                return Ok(supplierTotals);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error fetching total payments by supplier (summary).");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
-        }
+       
 
         // GET: api/payments/history
         [HttpGet("history")]
@@ -420,19 +406,19 @@ namespace paymentManager.Controllers
         }
 
 
-        [HttpGet("finalized")]
-        public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetFinalizedPayments()
+        [HttpGet("Completed")]
+        public async Task<ActionResult<IEnumerable<PaymentDTO>>> GetCompletedPayments()
         {
             try
             {
-                _logger.LogInformation("Fetching all finalized payments.");
-                var payments = await _paymentService.GetFinalizedPaymentsAsync();
+                _logger.LogInformation("Fetching all completed payments.");
+                var payments = await _paymentService.GetCompletedPaymentsAsync();
                 var paymentDTOs = payments.Select(p => MapToPaymentDTO(p)).ToList();
                 return Ok(paymentDTOs);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error fetching finalized payments.");
+                _logger.LogError(ex, "Error fetching completed payments.");
                 return StatusCode(500, new { message = "Internal server error" });
             }
         }
@@ -449,7 +435,7 @@ namespace paymentManager.Controllers
 
                 if (payment == null)
                 {
-                    return NotFound(new { message = "Payment not found or not in a 'Finalized' state." });
+                    return NotFound(new { message = "Payment not found or not in a 'Finalcomized' state." });
                 }
 
                 return Ok(new { message = "Payment successfully marked as paid." });
