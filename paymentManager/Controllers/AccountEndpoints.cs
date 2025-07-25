@@ -121,29 +121,42 @@ namespace paymentManager.Controllers
 
 
         private static async Task<IResult> ChangeUserPassword(
-            ClaimsPrincipal claimsPrincipal, // Gets the currently logged-in user
-            UserManager<AppUser> userManager,
-            [FromBody] ChangePasswordModel model)
+        ClaimsPrincipal claimsPrincipal,
+        UserManager<AppUser> userManager,
+        [FromBody] ChangePasswordModel model)
         {
-            // Find the user from the JWT token's claims
             var user = await userManager.GetUserAsync(claimsPrincipal);
             if (user == null)
             {
-                // This should not happen if the request is authorized, but it's a good safeguard.
                 return Results.Unauthorized();
             }
 
-            // Use Identity's built-in, secure method to change the password.
-            // It automatically checks if the CurrentPassword is correct before proceeding.
+            // --- START OF NEW VALIDATION LOGIC ---
+            // Validate the new password against the configured password policies.
+            var passwordValidators = userManager.PasswordValidators;
+            foreach (var validator in passwordValidators)
+            {
+                var validationResult = await validator.ValidateAsync(userManager, user, model.NewPassword);
+                if (!validationResult.Succeeded)
+                {
+                    // If any validator fails, return the errors immediately.
+                    return Results.BadRequest(new
+                    {
+                        message = "The new password does not meet the security requirements.",
+                        errors = validationResult.Errors
+                    });
+                }
+            }
+            // --- END OF NEW VALIDATION LOGIC ---
+
+            // Now, proceed with the secure password change method.
             var changePasswordResult = await userManager.ChangePasswordAsync(user, model.CurrentPassword, model.NewPassword);
 
             if (!changePasswordResult.Succeeded)
             {
-                // If it fails (e.g., wrong current password, new password too weak), return the errors.
-                // The frontend will be able to display these specific errors.
                 return Results.BadRequest(new
                 {
-                    message = "Failed to change password.",
+                    message = "Failed to change password. Please check your current password.",
                     errors = changePasswordResult.Errors
                 });
             }
@@ -152,7 +165,7 @@ namespace paymentManager.Controllers
         }
 
 
-       
+
     }
 
 

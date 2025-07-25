@@ -145,7 +145,7 @@ namespace paymentManager.Services
             if (existingPayment == null)
                 return null;
 
-            if (existingPayment.Status == "Completed")
+            if (existingPayment.Status == "Completed" || existingPayment.Status == "Paid")
             {
                 // Throw an exception that the controller can catch.
                 throw new InvalidOperationException("Completed payments cannot be modified.");
@@ -201,7 +201,7 @@ namespace paymentManager.Services
             if (payment == null)
                 return false;
 
-            if (payment.Status == "Completed")
+            if (payment.Status == "Completed" || payment.Status == "Paid")
             {
                 throw new InvalidOperationException("Completed payments cannot be deleted.");
             }
@@ -606,7 +606,7 @@ Created Date: {payment.CreatedDate:yyyy-MM-dd HH:mm}
 
         public async Task<IEnumerable<Payment>> GetCompletedPaymentsAsync()
         {
-            return await _context.Payments
+            return await _context.Payments  
                 .Include(p => p.Supplier)
                 .Where(p => p.Status == "Completed")
                 .OrderBy(p => p.PaymentDate)
