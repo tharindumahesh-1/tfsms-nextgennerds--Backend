@@ -4,3 +4,5 @@ obj/
 *.suo
 packages/
 .vs/
+config.bat
+node_modules

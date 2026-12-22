@@ -1,7 +1,10 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using paymentManager.Models;
-using paymentManager.Services;
 using paymentManager.DTOs;
+using paymentManager.Services;
+using Microsoft.Extensions.Logging;
+using System;
+using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace paymentManager.Controllers
 {
@@ -10,57 +13,66 @@ namespace paymentManager.Controllers
     public class SuppliersController : ControllerBase
     {
         private readonly ISupplierService _supplierService;
+        private readonly IIncentiveService _incentiveService;
+        private readonly ILogger<SuppliersController> _logger;
 
-        public SuppliersController(ISupplierService supplierService)
+        public SuppliersController(
+            ISupplierService supplierService,
+            IIncentiveService incentiveService,
+            ILogger<SuppliersController> logger)
         {
             _supplierService = supplierService;
+            _incentiveService = incentiveService;
+            _logger = logger;
         }
 
         // GET: api/suppliers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<SupplierDTO>>> GetSuppliers()
         {
-            try
-            {
-                var suppliers = await _supplierService.GetAllSuppliersAsync();
-                return Ok(suppliers);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var suppliers = await _supplierService.GetAllSuppliersAsync();
+            return Ok(suppliers);
         }
 
         // GET: api/suppliers/active
         [HttpGet("active")]
         public async Task<ActionResult<IEnumerable<SupplierDTO>>> GetActiveSuppliers()
         {
-            try
-            {
-                var suppliers = await _supplierService.GetActiveSuppliersAsync();
-                return Ok(suppliers);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var suppliers = await _supplierService.GetActiveSuppliersAsync();
+            return Ok(suppliers);
         }
 
         // GET: api/suppliers/5
         [HttpGet("{id}")]
         public async Task<ActionResult<SupplierDTO>> GetSupplier(int id)
         {
+            var supplier = await _supplierService.GetSupplierByIdAsync(id);
+            return supplier == null ? NotFound() : Ok(supplier);
+        }
+
+        // GET: api/suppliers/5/details - NEW ENDPOINT
+        [HttpGet("{id}/details")]
+        public async Task<ActionResult> GetSupplierDetails(int id)
+        {
             try
             {
-                var supplier = await _supplierService.GetSupplierDTOByIdAsync(id);
+                var supplier = await _supplierService.GetSupplierByIdAsync(id);
                 if (supplier == null)
                 {
                     return NotFound();
                 }
-                return Ok(supplier);
+
+                var incentive = await _incentiveService.GetLatestAvailableIncentiveForSupplierAsync(id);
+
+                return Ok(new
+                {
+                    Supplier = supplier,
+                    Incentive = incentive
+                });
             }
             catch (Exception ex)
             {
+                _logger.LogError(ex, "Error getting supplier details for id {Id}", id);
                 return StatusCode(500, $"Internal server error: {ex.Message}");
             }
         }
@@ -69,74 +81,40 @@ namespace paymentManager.Controllers
         [HttpGet("search")]
         public async Task<ActionResult<IEnumerable<SupplierDTO>>> SearchSuppliers([FromQuery] string term)
         {
-            try
-            {
-                var suppliers = await _supplierService.SearchSuppliersAsync(term);
-                return Ok(suppliers);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var suppliers = await _supplierService.SearchSuppliersAsync(term);
+            return Ok(suppliers);
         }
 
         // POST: api/suppliers
         [HttpPost]
-        public async Task<ActionResult<SupplierDTO>> CreateSupplier(Supplier supplier)
+        public async Task<ActionResult<SupplierDTO>> CreateSupplier(SupplierDTO supplierDto)
         {
-            try
+            if (!ModelState.IsValid)
             {
-                var createdSupplier = await _supplierService.CreateSupplierAsync(supplier);
-                var supplierDto = await _supplierService.GetSupplierDTOByIdAsync(createdSupplier.SupplierId);
-                return CreatedAtAction(nameof(GetSupplier), new { id = createdSupplier.SupplierId }, supplierDto);
+                return BadRequest(ModelState);
             }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var createdSupplier = await _supplierService.CreateSupplierAsync(supplierDto);
+            return CreatedAtAction(nameof(GetSupplier), new { id = createdSupplier.SupplierId }, createdSupplier);
         }
 
         // PUT: api/suppliers/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateSupplier(int id, Supplier supplier)
+        public async Task<IActionResult> UpdateSupplier(int id, SupplierDTO supplierDto)
         {
-            if (id != supplier.SupplierId)
+            if (id != supplierDto.SupplierId)
             {
-                return BadRequest();
+                return BadRequest("ID mismatch.");
             }
-
-            try
-            {
-                var updatedSupplier = await _supplierService.UpdateSupplierAsync(supplier);
-                if (updatedSupplier == null)
-                {
-                    return NotFound();
-                }
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var updatedSupplier = await _supplierService.UpdateSupplierAsync(id, supplierDto);
+            return updatedSupplier == null ? NotFound() : NoContent();
         }
 
         // DELETE: api/suppliers/5
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteSupplier(int id)
         {
-            try
-            {
-                var result = await _supplierService.DeleteSupplierAsync(id);
-                if (!result)
-                {
-                    return NotFound();
-                }
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var success = await _supplierService.DeleteSupplierAsync(id);
+            return !success ? NotFound() : NoContent();
         }
     }
 }

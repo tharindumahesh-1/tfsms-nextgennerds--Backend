@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using System;
+using System.ComponentModel.DataAnnotations;
 
 namespace paymentManager.DTOs
 {
@@ -10,8 +11,12 @@ namespace paymentManager.DTOs
         public int SupplierId { get; set; }
 
         [Required]
-        [Range(0.01, double.MaxValue, ErrorMessage = "Leaf weight must be greater than 0")]
-        public decimal LeafWeight { get; set; }
+        [Range(0, double.MaxValue, ErrorMessage = "Normal tea leaf weight must be non-negative")]
+        public decimal NormalTeaLeafWeight { get; set; }
+
+        [Required]
+        [Range(0, double.MaxValue, ErrorMessage = "Golden tip tea leaf weight must be non-negative")]
+        public decimal GoldenTipTeaLeafWeight { get; set; }
 
         [Required]
         [Range(0.01, double.MaxValue, ErrorMessage = "Rate must be greater than 0")]
@@ -42,6 +47,19 @@ namespace paymentManager.DTOs
         public DateTime PaymentDate { get; set; }
 
         public string CreatedBy { get; set; } = "System";
+
         public DateTime CreatedDate { get; set; } = DateTime.Now;
+
+        // Computed property for validation
+        public decimal TotalWeight => NormalTeaLeafWeight + GoldenTipTeaLeafWeight;
+
+        // Validation method
+        public bool IsValid()
+        {
+            return SupplierId > 0 &&
+                   TotalWeight > 0 &&
+                   Rate > 0 &&
+                   !string.IsNullOrEmpty(PaymentMethod);
+        }
     }
 }

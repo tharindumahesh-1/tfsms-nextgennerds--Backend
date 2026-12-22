@@ -4,9 +4,8 @@
     {
         public int SupplierId { get; set; }
         public string Name { get; set; }
-        public string Contact { get; set; }
-        public string Area { get; set; }
-        public DateTime JoinDate { get; set; }
+      
         public bool IsActive { get; set; }
+        public string BankAccount { get; internal set; }
     }
 }
