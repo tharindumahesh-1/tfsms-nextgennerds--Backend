@@ -3,9 +3,8 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using paymentManager.Models;
-using paymentManager.Services;
 using paymentManager.DTOs;
+using paymentManager.Services;
 
 namespace paymentManager.Controllers
 {
@@ -26,114 +25,62 @@ namespace paymentManager.Controllers
         [HttpGet]
         public async Task<ActionResult<IEnumerable<IncentiveDTO>>> GetIncentives()
         {
-            try
-            {
-                _logger.LogInformation("Getting all incentives");
-                var incentives = await _incentiveService.GetAllIncentivesAsync();
-                return Ok(incentives);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting all incentives");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var incentives = await _incentiveService.GetAllIncentivesAsync();
+            return Ok(incentives);
         }
 
         // GET: api/incentives/5
         [HttpGet("{id}")]
         public async Task<ActionResult<IncentiveDTO>> GetIncentive(int id)
         {
-            try
+            var incentive = await _incentiveService.GetIncentiveByIdAsync(id);
+            if (incentive == null)
             {
-                var incentive = await _incentiveService.GetIncentiveByIdAsync(id);
-                if (incentive == null)
-                {
-                    return NotFound();
-                }
-                return Ok(incentive);
+                return NotFound();
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting incentive with id {Id}", id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(incentive);
         }
 
         // GET: api/incentives/supplier/5
         [HttpGet("supplier/{supplierId}")]
         public async Task<ActionResult<IEnumerable<IncentiveDTO>>> GetIncentivesBySupplier(int supplierId)
         {
-            try
-            {
-                var incentives = await _incentiveService.GetIncentivesBySupplierAsync(supplierId);
-                return Ok(incentives);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting incentives for supplier {SupplierId}", supplierId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var incentives = await _incentiveService.GetIncentivesBySupplierAsync(supplierId);
+            return Ok(incentives);
         }
 
-        // GET: api/incentives/supplier/5/current
-        [HttpGet("supplier/{supplierId}/current")]
-        public async Task<ActionResult<IncentiveDTO>> GetCurrentIncentiveForSupplier(int supplierId)
+        // GET: api/incentives/supplier/5/available
+        [HttpGet("supplier/{supplierId}/available")]
+        public async Task<ActionResult<IncentiveDTO>> GetAvailableIncentiveForSupplier(int supplierId)
         {
-            try
+            var incentive = await _incentiveService.GetLatestAvailableIncentiveForSupplierAsync(supplierId);
+            if (incentive == null)
             {
-                var incentive = await _incentiveService.GetCurrentIncentiveForSupplierAsync(supplierId);
-                if (incentive == null)
-                {
-                    return NotFound();
-                }
-                return Ok(incentive);
+                return NotFound(new { message = "No available incentive found for this supplier." });
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting current incentive for supplier {SupplierId}", supplierId);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(incentive);
         }
 
-        // ===== NEW PAYMENT INTEGRATION ENDPOINTS =====
-
-        /// <summary>
-        /// GET: api/incentives/supplier/{supplierId}/current-amount
-        /// Gets the current month's total incentive amount for a supplier
-        /// This is used by the payment form to auto-fill incentive data
-        /// </summary>
-        [HttpGet("supplier/{supplierId}/current-amount")]
-        public async Task<ActionResult<decimal>> GetCurrentIncentiveAmount(int supplierId)
-        {
-            try
-            {
-                _logger.LogInformation("Getting current incentive amount for supplier {SupplierId}", supplierId);
-                var amount = await _incentiveService.GetCurrentIncentiveAmountForSupplier(supplierId);
-                return Ok(amount);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error retrieving current incentive amount for supplier {SupplierId}", supplierId);
-                return StatusCode(500, $"Error retrieving current incentive amount: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// GET: api/incentives/supplier/{supplierId}/latest
-        /// Gets the latest incentive record for a supplier (most recent month)
-        /// This provides detailed incentive information for payment processing
-        /// </summary>
+        // GET: api/incentives/supplier/5/latest - ADD THIS ENDPOINT
         [HttpGet("supplier/{supplierId}/latest")]
         public async Task<ActionResult> GetLatestIncentive(int supplierId)
         {
             try
             {
                 _logger.LogInformation("Getting latest incentive for supplier {SupplierId}", supplierId);
-                var incentive = await _incentiveService.GetLatestIncentiveForSupplier(supplierId);
-
+                var incentive = await _incentiveService.GetLatestAvailableIncentiveForSupplierAsync(supplierId);
+                
                 if (incentive == null)
                 {
-                    return Ok(new { TotalAmount = 0, Month = "", QualityBonus = 0, LoyaltyBonus = 0 });
+                    return Ok(new { 
+                        TotalAmount = 0, 
+                        Month = "", 
+                        QualityBonus = 0, 
+                        LoyaltyBonus = 0,
+                        IncentiveId = 0,
+                        SupplierId = supplierId,
+                        IsUsed = true
+                    });
                 }
 
                 return Ok(new
@@ -143,7 +90,8 @@ namespace paymentManager.Controllers
                     incentive.QualityBonus,
                     incentive.LoyaltyBonus,
                     incentive.IncentiveId,
-                    incentive.SupplierId
+                    incentive.SupplierId,
+                    incentive.IsUsed
                 });
             }
             catch (Exception ex)
@@ -153,118 +101,67 @@ namespace paymentManager.Controllers
             }
         }
 
-        /// <summary>
-        /// POST: api/incentives/supplier/{supplierId}/update-usage
-        /// Updates incentive usage when a payment is made
-        /// This tracks how much of the incentive has been used in payments
-        /// </summary>
+        // GET: api/incentives/supplier/5/current-amount - ADD THIS ENDPOINT
+        [HttpGet("supplier/{supplierId}/current-amount")]
+        public async Task<ActionResult<decimal>> GetCurrentIncentiveAmount(int supplierId)
+        {
+            try
+            {
+                _logger.LogInformation("Getting current incentive amount for supplier {SupplierId}", supplierId);
+                var incentive = await _incentiveService.GetLatestAvailableIncentiveForSupplierAsync(supplierId);
+                var amount = incentive?.TotalAmount ?? 0;
+                return Ok(amount);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving current incentive amount for supplier {SupplierId}", supplierId);
+                return StatusCode(500, $"Error retrieving current incentive amount: {ex.Message}");
+            }
+        }
+
+        // POST: api/incentives/supplier/5/update-usage - ADD THIS ENDPOINT
         [HttpPost("supplier/{supplierId}/update-usage")]
         public async Task<ActionResult<bool>> UpdateIncentiveUsage(int supplierId, [FromBody] IncentiveUsageRequest request)
         {
             try
             {
-                _logger.LogInformation("Updating incentive usage for supplier {SupplierId}, amount: {UsedAmount}",
-                    supplierId, request.UsedAmount);
-
-                var success = await _incentiveService.UpdateIncentiveUsage(supplierId, request.UsedAmount);
+                _logger.LogInformation("Marking incentive as used for supplier {SupplierId}", supplierId);
+                var success = await _incentiveService.MarkIncentiveAsUsedAsync(supplierId);
                 return Ok(success);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error updating incentive usage for supplier {SupplierId}", supplierId);
+                _logger.LogError(ex, "Error marking incentive as used for supplier {SupplierId}", supplierId);
                 return StatusCode(500, $"Error updating incentive usage: {ex.Message}");
             }
         }
-
-        // ===== END NEW PAYMENT INTEGRATION ENDPOINTS =====
 
         // POST: api/incentives
         [HttpPost]
         public async Task<ActionResult<IncentiveDTO>> CreateIncentive([FromBody] IncentiveCreateDTO incentiveDto)
         {
-            try
+            if (!ModelState.IsValid)
             {
-                _logger.LogInformation("Creating incentive for supplier {SupplierId}", incentiveDto.SupplierId);
-                _logger.LogInformation("Incentive data: {@IncentiveDto}", incentiveDto);
-
-                if (!ModelState.IsValid)
-                {
-                    _logger.LogWarning("Invalid model state: {@ModelState}", ModelState);
-                    return BadRequest(ModelState);
-                }
-
-                // Validate required fields
-                if (incentiveDto.SupplierId <= 0)
-                {
-                    return BadRequest("SupplierId is required and must be greater than 0");
-                }
-
-                if (string.IsNullOrEmpty(incentiveDto.Month))
-                {
-                    return BadRequest("Month is required");
-                }
-
-                // Create the incentive entity
-                var incentive = new Incentive
-                {
-                    SupplierId = incentiveDto.SupplierId,
-                    QualityBonus = incentiveDto.QualityBonus,
-                    LoyaltyBonus = incentiveDto.LoyaltyBonus,
-                    TotalAmount = incentiveDto.QualityBonus + incentiveDto.LoyaltyBonus,
-                    Month = incentiveDto.Month,
-                    CreatedDate = DateTime.Now
-                };
-
-                var createdIncentive = await _incentiveService.CreateIncentiveAsync(incentive);
-                var result = await _incentiveService.GetIncentiveByIdAsync(createdIncentive.IncentiveId);
-
-                _logger.LogInformation("Successfully created incentive with id {IncentiveId}", createdIncentive.IncentiveId);
-                return CreatedAtAction(nameof(GetIncentive), new { id = createdIncentive.IncentiveId }, result);
+                return BadRequest(ModelState);
             }
-            catch (Exception ex)
+
+            var existing = await _incentiveService.GetIncentiveByMonthAsync(incentiveDto.SupplierId, incentiveDto.Month);
+            if (existing != null)
             {
-                _logger.LogError(ex, "Error creating incentive: {@IncentiveDto}", incentiveDto);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                return Conflict(new { message = $"An incentive already exists for supplier {incentiveDto.SupplierId} for the month {incentiveDto.Month}." });
             }
-        }
 
-        // PUT: api/incentives/5
-        [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateIncentive(int id, [FromBody] IncentiveCreateDTO incentiveDto)
-        {
-            try
+            var incentiveToCreate = new Models.Incentive
             {
-                if (!ModelState.IsValid)
-                {
-                    return BadRequest(ModelState);
-                }
+                SupplierId = incentiveDto.SupplierId,
+                QualityBonus = incentiveDto.QualityBonus,
+                LoyaltyBonus = incentiveDto.LoyaltyBonus,
+                Month = incentiveDto.Month,
+            };
 
-                var existingIncentive = await _incentiveService.GetIncentiveEntityByIdAsync(id);
-                if (existingIncentive == null)
-                {
-                    return NotFound();
-                }
-
-                // Update the incentive
-                existingIncentive.SupplierId = incentiveDto.SupplierId;
-                existingIncentive.QualityBonus = incentiveDto.QualityBonus;
-                existingIncentive.LoyaltyBonus = incentiveDto.LoyaltyBonus;
-                existingIncentive.TotalAmount = incentiveDto.QualityBonus + incentiveDto.LoyaltyBonus;
-                existingIncentive.Month = incentiveDto.Month;
-
-                var updatedIncentive = await _incentiveService.UpdateIncentiveAsync(existingIncentive);
-                if (updatedIncentive == null)
-                {
-                    return NotFound();
-                }
-
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating incentive with id {Id}", id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            var createdIncentive = await _incentiveService.CreateIncentiveAsync(incentiveToCreate);
+            var resultDto = await _incentiveService.GetIncentiveByIdAsync(createdIncentive.IncentiveId);
+            return CreatedAtAction(nameof(GetIncentive), new { id = createdIncentive.IncentiveId }, resultDto);
         }
 
         // DELETE: api/incentives/5
@@ -273,70 +170,41 @@ namespace paymentManager.Controllers
         {
             try
             {
-                var result = await _incentiveService.DeleteIncentiveAsync(id);
-                if (!result)
-                {
-                    return NotFound();
-                }
+                await _incentiveService.DeleteIncentiveAsync(id); // Fix: Removed assignment to a variable since the method returns void.
                 return NoContent();
+            }
+            catch (InvalidOperationException ex)
+            {
+                _logger.LogWarning(ex, "Attempted to delete a used incentive with id {Id}", id);
+                return BadRequest(new { message = ex.Message });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error deleting incentive with id {Id}", id);
-                return StatusCode(500, $"Internal server error: {ex.Message}");
+                _logger.LogError(ex, "Generic error deleting incentive with id {Id}", id);
+                return StatusCode(500, new { message = "An unexpected error occurred." });
             }
         }
 
-        // GET: api/incentives/count
+        // --- Summary Endpoints ---
         [HttpGet("count")]
         public async Task<ActionResult<int>> GetTotalIncentivesCount()
         {
-            try
-            {
-                var count = await _incentiveService.GetTotalIncentivesCountAsync();
-                return Ok(count);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting total incentives count");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(await _incentiveService.GetTotalIncentivesCountAsync());
         }
 
-        // GET: api/incentives/totalQualityBonus
         [HttpGet("totalQualityBonus")]
         public async Task<ActionResult<decimal>> GetTotalQualityBonusAmount()
         {
-            try
-            {
-                var total = await _incentiveService.GetTotalQualityBonusAmountAsync();
-                return Ok(total);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting total quality bonus amount");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(await _incentiveService.GetTotalQualityBonusAmountAsync());
         }
 
-        // GET: api/incentives/totalLoyaltyBonus
         [HttpGet("totalLoyaltyBonus")]
         public async Task<ActionResult<decimal>> GetTotalLoyaltyBonusAmount()
         {
-            try
-            {
-                var total = await _incentiveService.GetTotalLoyaltyBonusAmountAsync();
-                return Ok(total);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting total loyalty bonus amount");
-                return StatusCode(500, $"Internal server error: {ex.Message}");
-            }
+            return Ok(await _incentiveService.GetTotalLoyaltyBonusAmountAsync());
         }
     }
 
-    // DTO for incentive usage requests
     public class IncentiveUsageRequest
     {
         public decimal UsedAmount { get; set; }

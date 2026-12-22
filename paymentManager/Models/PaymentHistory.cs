@@ -1,28 +1,33 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
 namespace paymentManager.Models
 {
     public class PaymentHistory
     {
         [Key]
-        public int HistoryId { get; set; }
+        public int HistoryId { get; set; } // Primary key for history record
+
+        // PaymentId is now nullable as history can be for a total payment record, not just a specific payment
+        public int? PaymentId { get; set; } // Foreign key to Payment
 
         [Required]
-        public int PaymentId { get; set; }
+        public int SupplierId { get; set; } // Supplier associated with the action
 
         [Required]
         [StringLength(50)]
-        public string Action { get; set; }
+        public string Action { get; set; } // e.g., "Created", "Updated", "Deleted", "Marked Done"
 
-        public DateTime ActionDate { get; set; } = DateTime.Now;
+        [Required]
+        public DateTime ActionDate { get; set; } = DateTime.Now; // Default value set to current date and time
 
-        [StringLength(50)]
-        public string ActionBy { get; set; }
+        [StringLength(500)]
+        public string Details { get; set; } // Description of the action
 
-        public string Details { get; set; }
+       
 
-        // Navigation property
+        // Navigation property (optional, depending on how you query history)
         [ForeignKey("PaymentId")]
         public virtual Payment Payment { get; set; }
     }

@@ -10,5 +10,7 @@
         public decimal TotalAmount { get; set; }
         public string Month { get; set; }
         public DateTime CreatedDate { get; set; }
+
+        public bool IsUsed { get; set; }
     }
 }
